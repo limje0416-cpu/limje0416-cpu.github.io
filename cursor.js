@@ -1,6 +1,6 @@
 // 책상용 유선 마우스 모양 커서. 선 끝이 실제로 눌리는 지점이다.
-// 마우스가 있는 기기에서만 켜지고, 터치하면 꺼진다.
-if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+// 진짜 마우스가 움직이면 나타나고, 터치하면 꺼진다.
+{
   const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
   const body = '18,20 42,20 54,32 54,74 42,88 18,88 6,74 6,32';
   const cur = document.createElement('div');
@@ -68,7 +68,7 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
 
   // 작업 사진은 마우스 쪽으로 살짝 기운다
   if (!calm.matches) for (const a of document.querySelectorAll('.job>a')) {
-    a.addEventListener('pointermove', e => { const r = a.getBoundingClientRect(); a.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 9 + 'deg'); a.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 7 + 'deg'); });
+    a.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const r = a.getBoundingClientRect(); a.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 9 + 'deg'); a.style.setProperty('--rx', (.5 - (e.clientY - r.top) / r.height) * 7 + 'deg'); });
     a.addEventListener('pointerleave', () => { a.style.setProperty('--rx', '0deg'); a.style.setProperty('--ry', '0deg'); });
   }
 }
