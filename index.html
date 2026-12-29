@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jaeeun Lim</title>
+<meta name="claude:search" content="Portfolio website of AI engineer Jaeeun Lim. A giant JAEEUN sits behind a 3D desk with books and glasses, a laptop, a jointed lamp and a letter holder that lead to work, about and contact. The pointer is a small corded desk mouse whose wheel rolls with the page. Turning the room dark makes the lamp follow the pointer and light up the name. The YERI shop project is listed with a picture of its main page, and opens like a zipper into a full page with a playable demo, a before and after slider and a link to the live site.">
+<meta name="description" content="Portfolio of Jaeeun Lim, AI engineer. The model is smart. I make it useful.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// 첫 화면이 그려지기 전에 낮과 밤을 정한다 (깜빡임 방지)
+try { if (localStorage.getItem('desk-night') === '1') document.documentElement.dataset.night = ''; } catch {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="case.css">
+</head>
+<body>
+<a class="skip" href="#work">Skip to work</a>
+<main>
+<section id="top">
+  <p class="hello"><b>Jaeeun Lim</b>, AI engineer. The model is smart. I make it useful.</p>
+  <h1 aria-label="Jaeeun Lim"><span>J</span><span>A</span><span>E</span><span>E</span><span>U</span><span>N</span></h1>
+  <canvas id="desk" aria-hidden="true"></canvas>
+  <div class="tags">
+    <a data-thing="about" href="#about">About</a>
+    <a data-thing="work" href="#work">Work</a>
+    <button data-thing="lamp" type="button">Lights off</button>
+    <a data-thing="contact" href="#contact">Contact</a>
+  </div>
+</section>
+
+<section id="work" aria-label="Work"></section>
+
+<section id="about">
+  <h2>First, decide who owns the state</h2>
+  <div class="more">
+    <p>On YERI, AI wrote first drafts of the product list, the keep button and the restore popup. I tested every flow myself, cut the duplicate features and changed how the coats are counted.</p>
+    <p>I start at the line that broke and trace it back to the cause. I delete code nobody uses, and I follow every button through to what it actually does.</p>
+    <dl>
+      <div><dt>Good at</dt><dd>Building UI, designing components, connecting state and data flow</dd></div>
+      <div><dt>AI does</dt><dd>First drafts in JSX and CSS, help with tracing errors</dd></div>
+      <div><dt>I do</dt><dd>Testing, cutting, fixing and the final call</dd></div>
+      <div><dt>Learning</dt><dd>Database, front end and back end, in an AX full-stack course</dd></div>
+      <div><dt>Tools</dt><dd>React, React Router, CSS, lucide-react</dd></div>
+      <div><dt>Made</dt><dd>YERI, a shop UI built by a team of five</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="contact">
+  <h2>Got a screen worth building? Write to me</h2>
+  <p id="mail"></p>
+  <footer><span>© 2026 Jaeeun Lim</span><a href="#top">Back to the desk</a></footer>
+</section>
+</main>
+
+<nav aria-label="Menu">
+  <a href="#work" data-spy="work">Work</a><a href="#about" data-spy="about">About</a><a href="#contact" data-spy="contact">Contact</a>
+  <button id="light" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 9H5zM12 12v7M8 20h8"/></svg><span>Lights off</span></button>
+</nav>
+<div id="cases"></div>
+
+<script src="three.min.js"></script>
+<script src="projects.js"></script>
+<script src="yeri.js"></script>
+<script src="desk.js"></script>
+<script src="main.js"></script>
+<script src="cursor.js"></script>
+</body>
+</html>
