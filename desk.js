@@ -55,7 +55,7 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
     for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) { const space = r === 4 && c > 3 && c < 10; if (space && c !== 4) continue; m.makeTranslation(space ? 0 : -1.5 + c * .2308, .137, -.88 + r * .226); if (space) m.scale(V(6.5, 1, 1)); keys.setMatrixAt(n++, m); }
     keys.count = n; keys.receiveShadow = true; g.add(keys);
     mesh(slab(1.25, .74, .008, .05, .003), mat(0xb6b7ba, .42, .8), g, 0, .127, .74);
-    const lid = new T.Group(); lid.position.set(0, .13, -1.16); lid.rotation.x = -.24; g.add(lid);
+    const lid = new T.Group(); lid.position.set(0, .13, -1.16); lid.rotation.x = -.24; g.add(lid); g.lid = lid;
     mesh(upright(3.7, 2.42, .075, .16, .025), steel, lid, 0, 1.21, 0);
     mesh(upright(3.6, 2.32, .01, .13, .003), mat(0x0a0a0b, .3), lid, 0, 1.21, .072);
     screen = paint(1400, 880, (x, W, H) => {
@@ -172,6 +172,15 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
   canvas.addEventListener('pointerleave', () => setHover(null));
   canvas.addEventListener('click', e => { const r = canvas.getBoundingClientRect(), k = hit(e.clientX - r.left, e.clientY - r.top); if (k) onPick(k); else point(e.clientX - r.left, e.clientY - r.top); });
   for (const k in tags) { tags[k].addEventListener('pointerenter', () => setHover(k)); tags[k].addEventListener('pointerleave', () => setHover(null)); tags[k].addEventListener('focus', () => setHover(k)); tags[k].addEventListener('blur', () => setHover(null)); }
-  const api = { arrive: false, point, night(on, now) { night = on ? 1 : 0; if (now) dark01 = night; wake(); }, size };
+  // 노트북의 화면 속 윤곽선. 펫(pet.js)이 올라앉거나 뒤에 숨을 때 쓴다
+  const laptop = () => {
+    if (!W || !H) return null;
+    const g = things.work.lift, r = canvas.getBoundingClientRect(); g.updateWorldMatrix(true, true);
+    const at = (o, x, y, z) => { const p = V(x, y, z).applyMatrix4(o.matrixWorld).project(cam); return [r.left + (p.x + 1) / 2 * W, r.top + (1 - p.y) / 2 * H]; };
+    const arc = (cx, from) => [0, 1, 2, 3, 4].map(i => { const a = from - i * Math.PI / 8; return at(g.lid, cx + Math.cos(a) * .16, 2.26 + Math.sin(a) * .16, -.03); });
+    const left = arc(-1.69, Math.PI), right = arc(1.69, Math.PI / 2);
+    return { hinge: at(g.lid, 0, 0, .04)[1], left, right, outline: [at(g.lid, -1.85, 0, .04), ...left, ...right, at(g.lid, 1.85, 0, .04), at(g, 1.85, .13, -1.2), at(g, 1.85, 0, 1.22), at(g, -1.85, 0, 1.22), at(g, -1.85, .13, -1.2)] };
+  };
+  const api = { arrive: false, laptop, point, night(on, now) { night = on ? 1 : 0; if (now) dark01 = night; wake(); }, size };
   size(); return api;
 };

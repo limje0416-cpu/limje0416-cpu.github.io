@@ -11,6 +11,8 @@ const pick = k => k === 'lamp' ? toggle() : $('#' + k).scrollIntoView();
 try { desk = makeDesk({ canvas: $('#desk'), tags, onPick: pick, calm }); } catch (e) { hero.classList.add('flat'); console.info('3D is unavailable, showing the text menu instead.'); }
 if (desk && !calm.matches && scrollY < 10 && !location.hash) { desk.arrive = true; hero.classList.add('arrive'); $('main').classList.add('arrive'); }
 
+window.desk3d = desk; // 펫이 노트북 위치를 물어본다
+
 // ── 불 ──
 const label = () => { const on = 'night' in root.dataset, t = on ? 'Lights on' : 'Lights off'; $('#light span').textContent = t; tags.lamp.textContent = t; $('#light').setAttribute('aria-pressed', on); };
 const toggle = () => { const on = !('night' in root.dataset); if (on) root.dataset.night = ''; else delete root.dataset.night; try { localStorage.setItem('desk-night', on ? '1' : '0'); } catch {} desk?.night(on); label(); };
