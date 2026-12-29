@@ -1,5 +1,5 @@
 // 책상용 유선 마우스 모양 커서. 선 끝이 실제로 눌리는 지점이다.
-// 진짜 마우스가 움직이면 나타나고, 터치하면 꺼진다.
+// 진짜 마우스가 움직이면 나타난다. 휴대폰에서는 톡 누를 때만 잠깐 나타난다.
 {
   const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion:reduce)');
   const body = '18,20 42,20 54,32 54,74 42,88 18,88 6,74 6,32';
@@ -43,7 +43,7 @@
   document.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     x = e.clientX; y = e.clientY;
-    if (!on) { lastX = x; show(true); }
+    if (!on) { lastX = x; cur.classList.remove('touch', 'tap'); show(true); }
     cur.style.transform = `translate(${x}px,${y}px)`;
     look();
     if (!calm.matches) raf ||= requestAnimationFrame(swing);
@@ -51,6 +51,17 @@
   document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') cur.classList.add(e.button === 2 ? 'right' : 'left'); else show(false); }, true);
   for (const t of ['pointerup', 'pointercancel', 'dragend']) document.addEventListener(t, () => setTimeout(() => cur.classList.remove('left', 'right'), 140), true);
   root.addEventListener('mouseleave', () => show(false));
+
+  // 휴대폰: 톡 누르면 손가락 바로 위에 나타나 딸깍하고 사라진다. 화면을 밀 때는 나오지 않는다.
+  let gone = 0;
+  document.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse') return;
+    clearTimeout(gone); svg.style.rotate = '0deg';
+    cur.classList.remove('says', 'big', 'flip'); cur.classList.add('touch', 'tap', 'left');
+    const tx = Math.max(24, Math.min(innerWidth - 24, e.clientX)), ty = e.clientY > 110 ? e.clientY - 92 : e.clientY + 34;
+    cur.style.transform = `translate(${tx}px,${ty}px)`;
+    gone = setTimeout(() => cur.classList.remove('tap'), 650);
+  }, true);
 
   // 스크롤하면 휠이 굴러간다
   let was = new WeakMap(), queued = false;

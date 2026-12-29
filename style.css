@@ -64,7 +64,7 @@ footer{margin-top:auto;padding-top:60px;display:flex;justify-content:space-betwe
 
 /* 책상용 마우스 모양 커서 (cursor.js) */
 .has-mouse,.has-mouse *{cursor:none!important}
-.mouse{position:fixed;z-index:2147483000;left:0;top:0;pointer-events:none;visibility:hidden}.has-mouse .mouse{visibility:visible}
+.mouse{position:fixed;z-index:2147483000;left:0;top:0;pointer-events:none;visibility:hidden}.has-mouse .mouse{visibility:visible}.mouse.touch{visibility:visible;opacity:0;transition:opacity .35s}.mouse.touch.tap{opacity:1;transition:none}
 .mouse svg{display:block;width:38px;margin-left:-19px;overflow:visible;transform-origin:50% 0;transition:scale .22s var(--ease)}.mouse.big svg{scale:1.28}
 .mouse :is(.halo,.cord,.wheel){fill:none;stroke-linejoin:round}.mouse .halo{stroke:#f7f7f5;stroke-width:10}
 .mouse .cord{stroke:#1b1b1d;stroke-width:4}.mouse .ink{fill:#1b1b1d}.mouse .shell{fill:#f7f7f5;stroke:#1b1b1d;stroke-width:4;stroke-linejoin:miter}
