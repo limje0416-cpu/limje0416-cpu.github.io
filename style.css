@@ -56,9 +56,10 @@ footer{margin-top:auto;padding-top:60px;display:flex;justify-content:space-betwe
 
 @media(max-width:900px){#about,.job{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:759px){
-  h1{top:120px}.hello{font-size:16px;line-height:1.55;top:18px}
+  h1{top:88px}.hello{font-size:16px;line-height:1.55;top:18px}
   .tags>*{font-size:16px}nav>*{padding:0 14px}
 }
+@media(max-width:380px){nav>*{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* 책상용 마우스 모양 커서 (cursor.js) */

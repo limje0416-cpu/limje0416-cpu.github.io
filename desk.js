@@ -114,13 +114,29 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
   let W = 1, H = 1, narrow = false;
   const size = () => {
     W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return; narrow = W < 760;
-    const at = narrow ? NARROW : WIDE; for (const k in at) { things[k].g.position.set(at[k][0], at[k][1], 0); things[k].y = at[k][1]; things[k].g.rotation.y = -at[k][0] * (narrow ? .02 : .012); }
+    const at = narrow ? NARROW : WIDE; if (narrow) at.work[1] = at.lamp[1] = 4.5; for (const k in at) { things[k].g.position.set(at[k][0], at[k][1], 0); things[k].y = at[k][1]; things[k].g.rotation.y = -at[k][0] * (narrow ? .02 : .012); }
     if (narrow && !things.contact.floor.parent) { things.contact.g.add(things.contact.floor); }
     gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false);
     const tan = Math.tan(Math.PI / 18), pad = narrow ? 32 : 128, wide = narrow ? 6.7 : 13.2, tall = narrow ? 8.6 / .6 : 4 / .5;
-    const dist = Math.max(wide * W / Math.max(1, W - pad) / (2 * tan * W / H), tall / (2 * tan));
-    cam.aspect = W / H; cam.clearViewOffset(); cam.position.set(0, dist * .17 + 1.4, dist); cam.lookAt(0, 1.4, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    const foot = (1 - V(0, 0, 1.2).project(cam).y) / 2 * H, goal = H - (narrow ? 158 : 168); cam.setViewOffset(W, H, 0, foot - goal, W, H);
+    let dist = Math.max(wide * W / Math.max(1, W - pad) / (2 * tan * W / H), tall / (2 * tan));
+    const aimCam = () => {
+      cam.aspect = W / H; cam.clearViewOffset(); cam.position.set(0, dist * .17 + 1.4, dist); cam.lookAt(0, 1.4, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const foot = (1 - V(0, 0, 1.2).project(cam).y) / 2 * H, goal = H - (narrow ? 142 : 168); cam.setViewOffset(W, H, 0, foot - goal, W, H); cam.updateMatrixWorld();
+    };
+    aimCam();
+    // 휴대폰: 노트북과 스탠드가 이름을 덮지 않을 때까지 위아래 간격을 좁히고 조금씩 멀어진다
+    if (narrow) {
+      const name = document.querySelector('h1'), limit = name.offsetTop + name.offsetHeight + 14, Y = y => (1 - V(0, y, 0).project(cam).y) / 2 * H;
+      for (const k of ['work', 'lamp']) things[k].top ??= new T.Box3().setFromObject(things[k].g).max.y - things[k].g.position.y;
+      const high = Math.max(things.work.top, things.lamp.top);
+      for (let n = 0; n < 60; n++) {
+        const unit = Y(0) - Y(1), shelf = Math.min(4.5, 2.35 + 58 / unit); at.work[1] = at.lamp[1] = shelf;
+        if (Y(shelf + high) >= limit) break;
+        dist *= 1.02; aimCam();
+      }
+      while (at.work[1] < 4.5 && Y(at.work[1] + .1 + high) >= limit + 10) at.work[1] = at.lamp[1] += .1;
+      for (const k of ['work', 'lamp']) things[k].g.position.y = things[k].y = at[k][1];
+    }
     sun.position.set(-6, 13, 9); sun.target.position.set(0, narrow ? 2.5 : .5, 0); const c = sun.shadow.camera; c.left = -9; c.right = 9; c.top = 9; c.bottom = -7; c.near = 1; c.far = 34; c.updateProjectionMatrix();
     place(); wake();
   };
