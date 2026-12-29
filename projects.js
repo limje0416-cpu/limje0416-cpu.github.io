@@ -4,10 +4,11 @@
 const EMAIL = 'limje0416@gmail.com';
 const GITHUB = 'https://github.com/limje0416-cpu';
 
-// 여기 내용은 첫 페이지 작업 목록에 나온다. YERI를 열었을 때의 자세한 글은 yeri.js에 있다.
+// 여기 내용은 첫 페이지 작업 목록에 나온다. YERI를 열었을 때의 자세한 글은 yeri/index.html에 있다.
 const PROJECTS = [
   {
     id: 'yeri',
+    page: 'yeri/',
     name: 'YERI',
     line: 'a shop for choosing what stays',
     intro: 'Compare six down jackets, keep the ones you like and take the rest off the list. I built the product list, the keep and remove buttons, and the popup that brings removed coats back.',
