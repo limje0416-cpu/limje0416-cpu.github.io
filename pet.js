@@ -114,7 +114,7 @@
     if (spots.lamp?.tilt[1] > .1) spots.lamp.ok = false; // 갓이 위를 보면 디딜 수 없다
   };
   const holds = on => on === 'lid' || on === 'back' ? !!lap?.ok : on === 'books' || on === 'lamp' ? !!spots[on]?.ok : true; // 아직 디딜 수 있는 자리인지
-  const ground = x => bar && x > bar.left - 14 && x < bar.right + 14 ? bar.top + 3 : H - 7;
+  const ground = x => bar && x > bar.left - 14 && x < bar.right + 14 ? Math.min(bar.top + 3, H - 7) : H - 7;
   // 링크나 버튼을 가리는 자리인지. 몸통 크기의 네모로 견준다
   const links = [...document.querySelectorAll('a[href],main button,nav button,input')];
   const covers = (l, t, r, b) => links.some(a => { const q = a.getBoundingClientRect(); return q.width && q.left < r && q.right > l && q.top < b && q.bottom > t; });

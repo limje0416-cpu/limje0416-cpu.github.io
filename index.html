@@ -58,8 +58,9 @@ try { if (localStorage.getItem('desk-night') === '1') document.documentElement.d
 </main>
 
 <nav aria-label="Menu">
+  <i class="beam" aria-hidden="true"></i><i class="fill" aria-hidden="true"></i>
   <a href="#about" data-spy="about">About</a><a href="#work" data-spy="work">Work</a><a href="#contact" data-spy="contact">Contact</a>
-  <button id="light" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 9H5zM12 12v7M8 20h8"/></svg><span>Lights off</span></button>
+  <button id="light" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 9H5zM12 12v8M8 20h8"/><path class="ray" d="M7 15l-2 2.6M17 15l2 2.6"/></svg><span>Lights off</span></button>
 </nav>
 
 <dialog class="letter" aria-labelledby="letter-title">

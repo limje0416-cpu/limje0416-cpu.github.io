@@ -14,7 +14,7 @@ const TOUR = [
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)');
 const make = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; document.body.append(e); return e; };
 const start = () => {
-  const say = make('div', 'say', '<p></p><div></div>'), [line, btns] = say.children, spot = make('i', 'spot'), live = make('p', 'live'); live.setAttribute('aria-live', 'polite');
+  const say = make('div', 'say', '<p></p><div></div><i class="beam"></i>'), [line, btns] = say.children, spot = make('i', 'spot'), live = make('p', 'live'); live.setAttribute('aria-live', 'polite');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ── 한 글자씩 말하기. 자리는 처음부터 다 차지해서 말풍선 크기가 흔들리지 않는다 ──
@@ -50,10 +50,10 @@ const start = () => {
   const free = () => { quiet(); pet.say(null); };
   const go = sel => { const t = sel && $(sel); if (!t) return scrollTo({ top: 0 }); const r = t.getBoundingClientRect(), room = innerHeight - tour.offsetHeight - 24 - pet.now.tall; scrollTo({ top: r.top + scrollY - Math.max(28, (room - r.height) / 2) }); };
   // ── 함께 둘러보기 ──
-  const tour = make('section', 'tour', '<b>임재은</b><p></p><div><span></span><button type="button">그만 보기</button><button type="button">이전</button><button type="button" class="next">다음</button></div>');
+  const tour = make('section', 'tour', '<header><b>임재은</b><i class="steps">' + '<i></i>'.repeat(TOUR.length) + '</i></header><p></p><div><span></span><button type="button">그만 보기</button><button type="button">이전</button><button type="button" class="next">다음</button></div><i class="beam"></i>');
   tour.setAttribute('aria-label', '함께 둘러보기'); tour.inert = true; const text = tour.querySelector('p'), count = tour.querySelector('span'), [stop, prev, next] = tour.querySelectorAll('button'), nav = $('nav'); let at = 0;
-  const open = on => { tour.classList.toggle('on', on); tour.inert = !on; nav.inert = on; document.body.classList.toggle('touring', on); window.petFloor = on ? tour : null; };
-  const show = i => { at = i; const [sel, t] = TOUR[i]; count.textContent = `${i + 1} / ${TOUR.length}`; prev.disabled = !i; next.textContent = i === TOUR.length - 1 ? '끝내기' : '다음'; light(sel); go(sel); type(text, t); };
+  const open = on => { tour.classList.toggle('on', on); tour.inert = !on; nav.inert = on; nav.classList.remove('away'); document.body.classList.toggle('touring', on); window.petFloor = on ? tour : null; };
+  const show = i => { at = i; const [sel, t] = TOUR[i]; count.textContent = `${i + 1} / ${TOUR.length}`; [...tour.querySelector('.steps').children].forEach((s, k) => s.classList.toggle('on', k <= i)); prev.disabled = !i; next.textContent = i === TOUR.length - 1 ? '끝내기' : '다음'; light(sel); go(sel); type(text, t); };
   const end = () => { hush(); light(''); open(false); pet.say(null); };
   const begin = () => { asking = false; clearTimeout(timer); quiet(); open(true); call(() => tour.getBoundingClientRect().left + pet.now.half + 14, () => {}); show(0); next.focus({ preventScroll: true }); };
   next.onclick = () => full ? full() : at < TOUR.length - 1 ? show(at + 1) : end(); prev.onclick = () => at && show(at - 1); stop.onclick = end;
