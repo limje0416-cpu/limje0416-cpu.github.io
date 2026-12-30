@@ -76,8 +76,8 @@ footer{margin-top:auto;padding-top:60px;display:flex;justify-content:space-betwe
 /* 돌아다니는 펫 (pet.js) */
 .pet-room{position:fixed;z-index:15;inset:0;overflow:hidden;pointer-events:none}
 .pet{position:absolute;left:0;top:0;width:192px;height:208px;margin:-201px 0 0 -96px;transform-origin:96px 201px;will-change:transform}
-.pet canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1.5px #fff9)}html[data-night] .pet canvas{filter:brightness(.74) sepia(.18)}
-.pet button{position:absolute;left:56px;top:6px;width:80px;height:195px;padding:0;border:0;border-radius:36px;background:none;pointer-events:auto;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent}
+.pet canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1.5px #fff9)}.pet canvas+canvas{position:absolute;left:-25%;top:0;width:150%;filter:none}html[data-night] .pet canvas,html[data-night] .pet canvas+canvas{filter:brightness(.74) sepia(.18)}
+.pet button{position:absolute;left:46px;top:4px;width:100px;height:195px;padding:0;border:0;border-radius:36px;background:none;pointer-events:auto;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent}
 .pet.busy button{pointer-events:none}
 .pet-shade{position:absolute;left:0;top:0;width:110px;height:16px;margin:-9px 0 0 -55px;border-radius:50%;background:radial-gradient(closest-side,#0006,#0000)}
 

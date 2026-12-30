@@ -68,17 +68,17 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
   }
 
   // ── 스탠드: 낮과 밤. 갓이 마우스를 따라 고개를 돌린다 ──
-  const head = new T.Group(), aim = V(-3, .6, 2), want = aim.clone(); let spot, bulb, inner;
+  const head = new T.Group(), arm = V(1.02, -1.4, 0).normalize(), aim = V(-3, .6, 2), want = aim.clone(); let spot, bulb, inner;
   { const g = thing('lamp'), black = mat(0x202124, .42, .55), A = V(0, .2, 0), B = V(.72, 1.95, 0), C = V(-.3, 3.35, 0);
     mesh(new T.LatheGeometry([[0, 0], [.7, 0], [.74, .03], [.74, .09], [.7, .13], [.14, .16], [.1, .24], [0, .24]].map(p => new T.Vector2(...p)), 72), black, g);
     for (const z of [-.075, .075]) { rod(A.clone().setZ(z), B.clone().setZ(z), .028, black, g); rod(B.clone().setZ(z), C.clone().setZ(z), .028, black, g); }
     [A, B, C].forEach(p => { const k = mesh(new T.CylinderGeometry(.095, .095, .26, 32), brass, g, p.x, p.y, p.z); k.rotation.x = Math.PI / 2; });
-    head.position.copy(C); g.add(head);
-    const lathe = (pts, m) => mesh(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 80).rotateX(Math.PI / 2), m, head);
+    head.position.copy(C); g.add(head); const cup = new T.Group(); cup.position.z = .2; head.add(cup); // 갓을 관절 앞으로 빼서 속에 관절과 대가 들어오지 않게 한다
+    const lathe = (pts, m) => mesh(new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 80).rotateX(Math.PI / 2), m, cup);
     lathe([[0, -.3], [.1, -.3], [.15, -.26], [.17, -.05], [.2, .05], [.36, .24], [.56, .56], [.66, .86], [.68, .87], [.675, .89]], black).material = mat(0x202124, .42, .55, { side: T.DoubleSide });
-    inner = mat(0xf4efe6, .6, 0, { side: T.DoubleSide, emissive: 0xffb469, emissiveIntensity: 0 }); lathe([[.02, .07], [.19, .08], [.34, .26], [.54, .57], [.655, .87]], inner).castShadow = false;
-    bulb = mat(0xfff6e6, .3, 0, { emissive: 0xffd9a0, emissiveIntensity: 0 }); mesh(new T.SphereGeometry(.17, 32, 24), bulb, head, 0, 0, .42).castShadow = false;
-    spot = new T.SpotLight(0xffbd78, 0, 0, .8, .85, 1.5); spot.position.set(0, 0, .5); spot.target.position.set(0, 0, 4); head.add(spot, spot.target);
+    inner = mat(0xf4efe6, .6, 0, { side: T.DoubleSide, emissive: 0xffb469, emissiveIntensity: 0 }); lathe([[0, .07], [.19, .08], [.34, .26], [.54, .57], [.655, .87]], inner).castShadow = false;
+    bulb = mat(0xfff6e6, .3, 0, { emissive: 0xffd9a0, emissiveIntensity: 0 }); mesh(new T.SphereGeometry(.17, 32, 24), bulb, cup, 0, 0, .42).castShadow = false;
+    spot = new T.SpotLight(0xffbd78, 0, 0, .8, .85, 1.5); spot.position.set(0, 0, .5); spot.target.position.set(0, 0, 4); cup.add(spot, spot.target);
     spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = .3; spot.shadow.radius = 5; spot.shadow.bias = -.001; spot.shadow.normalBias = .02;
   }
 
@@ -154,7 +154,10 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
     dark01 = go(dark01, night, 5); aim.lerp(want, calm.matches ? 1 : 1 - Math.exp(-dt * 6));
     let i = 0, busy = Math.abs(dark01 - night) > .002 || aim.distanceTo(want) > .01;
     for (const k of ['work', 'lamp', 'about', 'contact']) { const t = things[k], e = calm.matches || !api.arrive ? 1 : Math.max(0, Math.min(1, (born - .35 - i++ * .13) / .8)), s = 1 - Math.pow(1 - e, 4); t.up = go(t.up, hover === k ? .14 : 0, 10); t.lift.position.y = t.up + (1 - s) * 1.6; t.lift.visible = e > 0; t.lift.scale.setScalar(.9 + s * .1); t.blob.material.opacity = s * (1 - t.up * 2) * (1 - dark01 * .1); if (e < 1 || Math.abs(t.up - (hover === k ? .14 : 0)) > .002) busy = true; }
-    head.lookAt(aim); dipV += (-dip * 150 - dipV * 9) * dt; dip += dipV * dt; head.rotateX(dip);
+    // 갓이 대를 파고들지 않도록, 대와 50도보다 가까워지면 그 바깥까지만 돌린다
+    const from = head.getWorldPosition(V(0, 0, 0)), to = aim.clone().sub(from).normalize(), c = to.dot(arm), low = Math.cos(.87);
+    if (c > low) to.addScaledVector(arm, -c).normalize().multiplyScalar(Math.sin(.87)).addScaledVector(arm, low);
+    head.lookAt(from.add(to)); dipV += (-dip * 150 - dipV * 9) * dt; dip += dipV * dt; head.rotateX(dip);
     if (now - beat > 1600 && !calm.matches) { beat = now; kept = (kept + 1) % 6; screen.redraw(); }
     const d = dark01; mats.forEach(m => { m.envMapIntensity = .8 - d * .6; });
     sun.intensity = 2.3 * (1 - d) + .05 * d; catcher.opacity = (d > .5 ? .34 : .17) * Math.abs(1 - 2 * d); sun.castShadow = d <= .5; spot.castShadow = d > .5; spot.intensity = d * 95; bulb.emissiveIntensity = d * 5; inner.emissiveIntensity = d * 1.5;
@@ -185,7 +188,7 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
   const spots = () => {
     if (!W || !H) return {};
     const r = canvas.getBoundingClientRect(), on = (k, x, y, z, w) => { const o = things[k].lift; o.updateWorldMatrix(true, true); const at = X => { const p = V(X, y, z).applyMatrix4(o.matrixWorld).project(cam); return [r.left + (p.x + 1) / 2 * W, r.top + (1 - p.y) / 2 * H]; }, a = at(x - w), b = at(x + w); return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, w: (b[0] - a[0]) / 2 }; };
-    return { books: on('about', 0, .96, .7, .95), lamp: { ...on('lamp', -.3, 3.5, 0, .4), tilt: head.getWorldDirection(V(0, 0, 0)).toArray() }, letter: on('contact', 0, .9, .2, .975) };
+    return { books: on('about', 0, .96, .7, .95), specs: on('about', -.03, 1.285, .55, .37), lamp: { ...on('lamp', -.3, 3.5, 0, .4), tilt: head.getWorldDirection(V(0, 0, 0)).toArray() }, letter: on('contact', 0, .9, .2, .975) };
   };
   const api = { arrive: false, laptop, spots, glasses(v) { things.about.lift.specs.visible = v; wake(); }, letter(v) { things.contact.lift.letter.visible = v; wake(); }, nod() { if (!calm.matches) dipV += 2.4; wake(); }, point, night(on, now) { night = on ? 1 : 0; if (now) dark01 = night; wake(); }, size };
   size(); return api;

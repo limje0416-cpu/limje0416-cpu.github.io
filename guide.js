@@ -45,19 +45,9 @@ const start = () => {
   const quiet = () => { hush(); say.classList.remove('on'); };
   const middle = () => { if (!target) return null; const r = target.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-  // 글과 링크를 가장 덜 가리는 자리를 찾는다. b는 말풍선의 대략적인 크기
-  const clear = (b = [320, 110]) => {
-    const n = pet.now, foot = n.H - 7, things = [...document.querySelectorAll('main :is(h2,p,dt,dd,a,img)')].map(e => [e.getBoundingClientRect(), e.tagName === 'A' ? 4 : 1]).filter(([r]) => r.width && r.bottom > 0 && r.top < n.H);
-    const hit = (l, t, r, d) => things.reduce((s, [q, k]) => s + k * Math.max(0, Math.min(r, q.right) - Math.max(l, q.left)) * Math.max(0, Math.min(d, q.bottom) - Math.max(t, q.top)), 0);
-    let best = n.x, low = Infinity;
-    for (let i = 0; i <= 16; i++) { const x = n.half + (n.W - 2 * n.half) * i / 16, l = clamp(x - b[0] / 2, 12, n.W - b[0] - 12), top = foot - n.tall; const c = hit(x - n.half, top, x + n.half, foot) + hit(l, top - b[1], l + b[0], top) + Math.abs(x - n.x) * 6; if (c < low) low = c, best = x; }
-    return best;
-  };
   // 펫을 앞으로 불러내고, 도착하면 말하게 한다
-  const call = (x, speak) => { let spoken = false, X = null; pet.say({ x: () => X ??= x(), talking: () => !!typing, look: middle, ready() { if (!spoken) { spoken = true; speak(); } } }); };
+  const call = (x, speak, stay, soon) => { let spoken = false, X = null; pet.say({ x: () => X ??= x(), talking: () => !!typing, look: middle, stay, ready() { if (!spoken) { spoken = true; speak(); } } }, soon); };
   const free = () => { quiet(); pet.say(null); };
-  // 첫인사(노트북 뒤에서 나와 손 흔들기)가 끝난 뒤에
-  const greeted = f => { const t = setInterval(() => { if (pet.now.state !== 'hello' || calm.matches) { clearInterval(t); f(); } }, 200); };
   const go = sel => { const t = sel && $(sel); if (!t) return scrollTo({ top: 0 }); const r = t.getBoundingClientRect(), room = innerHeight - tour.offsetHeight - 24 - pet.now.tall; scrollTo({ top: r.top + scrollY - Math.max(28, (room - r.height) / 2) }); };
   // ── 함께 둘러보기 ──
   const tour = make('section', 'tour', '<b>임재은</b><p></p><div><span></span><button type="button">그만 보기</button><button type="button">이전</button><button type="button" class="next">다음</button></div>');
@@ -70,16 +60,18 @@ const start = () => {
   addEventListener('keydown', e => { if (e.key === 'Escape' && tour.classList.contains('on')) end(); });
   let timer = 0, asking = false, askedAt = 0;
   const leave = () => { asking = false; clearTimeout(timer); free(); };
-  const invite = () => { asking = true; askedAt = scrollY; call(() => clear([320, 180]), () => { if (!asking) return free(); bubble(INVITE[0], [[INVITE[1], begin], [INVITE[2], leave, 'line']]); clearTimeout(timer); timer = setTimeout(leave, 15000); }); };
-  // 대답하지 않고 아래로 내려가면 따라다니며 조르지 않는다
-  addEventListener('scroll', () => { if (asking && scrollY > askedAt + innerHeight * .5) leave(); }, { passive: true });
-  greeted(() => { if (scrollY < innerHeight * .4 && !$('dialog[open]')) invite(); });
+  // 걸어가지 않고 있는 자리에서 바로 묻는다
+  const invite = soon => { asking = true; askedAt = Infinity; call(() => pet.now.x, () => { if (!asking) return free(); bubble(INVITE[0], [[INVITE[1], begin], [INVITE[2], leave, 'line']]); setTimeout(() => { askedAt = scrollY; }, 1200); clearTimeout(timer); timer = setTimeout(leave, 15000); }, true, soon); };
+  const shown = () => asking && say.classList.contains('on');
+  // 대답하지 않고 한참 내려가면 따라다니며 조르지 않는다
+  addEventListener('scroll', () => { if (shown() && Math.abs(scrollY - askedAt) > innerHeight * .8 && askedAt < Infinity) leave(); }, { passive: true });
+  invite(true); // 노트북 뒤에서 나오거나, 스크롤에 밀려 바닥에 떨어지자마자
   // 말풍선이 떠 있을 때 펫을 끌면 놀고 싶은 것이니 권유를 거둔다
-  $('.pet button').addEventListener('pointermove', () => { if (asking && pet.now.state === 'drag') leave(); });
+  $('.pet button').addEventListener('pointermove', () => { if (shown() && pet.now.state === 'drag') leave(); });
   // 펫을 누르면 먼저 반응하고, 다시 안내를 권한다. 책 위에서는 안경만 쓰고 벗는다
   pet.poked(() => {
-    if (tour.classList.contains('on')) { full?.(); return true; } if (asking) { if (pet.now.on !== 'books') return true; leave(); return false; }
-    if (pet.now.on !== 'books') { const t = setInterval(() => { if (pet.now.state === 'react' && !calm.matches) return; clearInterval(t); if (pet.now.state !== 'drag' && !tour.classList.contains('on')) invite(); }, 200); }
+    if (tour.classList.contains('on')) { full?.(); return true; } if (asking) { if (pet.now.on === 'books') leave(); return false; }
+    if (pet.now.on !== 'books') { const t = setInterval(() => { if (pet.now.state === 'react' && !calm.matches) return; clearInterval(t); if (pet.now.state !== 'drag' && !tour.classList.contains('on')) invite(); }, 60); }
     return false;
   });
 };
