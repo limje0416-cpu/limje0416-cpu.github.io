@@ -1,0 +1,18 @@
+/* 설명해 주는 펫 (guide.js) */
+.say{position:fixed;z-index:16;left:0;top:0;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:14px 18px;border-radius:12px;background:var(--chip);color:var(--chipink);font-size:17px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .2s}
+.say.on{visibility:visible;opacity:1}
+.say::after{content:"";position:absolute;left:var(--tail,50%);top:100%;margin:-1px 0 0 -8px;border:8px solid transparent;border-top-color:var(--chip);border-bottom:0}.say.side::after{display:none}
+.say p{text-wrap:balance}
+.say u,.tour u{text-decoration:none;opacity:0}
+.say div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.say button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--chipink);color:var(--chip);font:600 16px/1.2 Archivo,"Malgun Gothic",sans-serif;text-decoration:none;pointer-events:auto}
+.say button.line{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}.say button:hover{opacity:.84}
+.spot{position:fixed;z-index:14;left:0;top:0;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .35s}
+.spot.on{opacity:1}.spot{box-shadow:0 0 0 200vmax #0f0e0ea6}html[data-night] .spot{box-shadow:0 0 0 2px var(--rose),0 0 0 200vmax #000000b3}
+.tour{position:fixed;z-index:21;left:50%;bottom:14px;width:min(720px,calc(100vw - 24px));margin:0;padding:18px 20px 14px;border-radius:14px;background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 18px 44px -14px #0009;transform:translate(-50%,calc(100% + 30px));visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s}
+.tour.on{transform:translate(-50%,0);visibility:visible;transition:transform .5s var(--ease)}
+.tour b{display:block;font-weight:700}.tour p{min-height:3.1em;margin-top:2px;font-size:18px;line-height:1.55;word-break:keep-all}
+.tour div{display:flex;align-items:center;gap:8px;margin-top:8px}.tour span{margin-right:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+.tour button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:none;font-weight:600}.tour button:hover{background:var(--line)}.tour button.next{background:var(--chip);color:var(--chipink)}.tour button:disabled{opacity:.35}
+.touring nav{opacity:0;visibility:hidden}.live{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:759px){.tour p{min-height:4.7em;font-size:17px}.say{font-size:16px}}

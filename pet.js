@@ -66,7 +66,8 @@
   let W = 1, H = 1, S = .62, lap = null, spots = {}, bar = null, dt = 0, now = 0, state = '', run = null, held = null;
   const half = () => 54 * S, tall = () => 196 * S;
   const look = () => {
-    W = room.clientWidth; H = room.clientHeight; bar = nav?.getBoundingClientRect();
+    W = room.clientWidth; H = room.clientHeight; bar = (window.petFloor || nav)?.getBoundingClientRect(); // 안내판이 열리면 그 위를 걷는다
+   
     const l = window.desk3d?.laptop?.(); lap = null; S = W < 760 ? .5 : .64;
     if (l) { const a = l.left[4], b = l.right[0], w = b[0] - a[0]; lap = { x0: l.outline[0][0], x1: l.right[4][0], w, h: l.hinge - a[1], hinge: l.hinge, outline: l.outline, X: u => a[0] + w * u, U: x => (x - a[0]) / w, Y: u => a[1] + (b[1] - a[1]) * clamp(u, 0, 1) + 3 }; S = clamp(lap.h * .92 / 196, .4, S); lap.ok = lap.Y(.5) > tall() * .8 + 8 && lap.hinge < H + 20; }
     spots = window.desk3d?.spots?.() || {}; for (const k of ['books', 'lamp']) if (spots[k]) spots[k].ok = spots[k].y > tall() + 6 && spots[k].y < H - 20 && spots[k].x > half() && spots[k].x < W - half();
@@ -189,7 +190,7 @@
         const k = me.vy > 0 && ['books', 'lamp'].find(k => holds(k) && !(me.slip && k === 'lamp') && Math.abs(me.x - spots[k].x) < spots[k].w && y <= spots[k].y + 2 && me.y >= spots[k].y); if (k) { me.on = k; me.o = k === 'lamp' ? 0 : me.x - spots[k].x; break; }
         if (me.vy > 0 && me.y >= ground(me.x)) { me.on = 'floor'; break; } yield;
       }
-      const slipped = me.slip; me.slip = false; const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books') yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에 놓으면 안경을 쓰고, 쓰고 있었으면 벗는다 if (me.on === 'lamp') yield* STATES.sway(1.4); if (slipped && me.on !== 'books') yield* act('shy');
+      const slipped = me.slip; me.slip = false; const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books') yield* me.wear ? STATES.putBack() : STATES.putOn(); if (me.on === 'lamp') yield* STATES.sway(1.4); if (slipped && me.on !== 'books') yield* act('shy');
     },
     *drag() { me.on = 'air'; me.slip = false; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
     // 눌렀을 때: 인사, 만세, 부끄러움, 끄덕임. 숨어 있을 때 들키면 쏙 들어갔다 튀어나온다
@@ -200,6 +201,21 @@
       for (let i = 0; i < 2; i++) yield* hop(here(), me.on, { high: 24 });
     },
   };
+  // ── 설명하기 (guide.js) ── cue가 있는 동안은 돌아다니지 않고 앞으로 나와 이야기한다
+  let cue = null, cued = false, onPoke = null;
+  const TALK = [['wave', 1], ['review', 3], ['wave', 3], ['review', 4], ['wave', 1], ['wave', 2]];
+  STATES.tell = function* () {
+    const c = cue; if (!c) return; me.rot = 0;
+    if (me.on !== 'floor') yield* STATES.leave(); if (me.on !== 'floor') yield* STATES.leave();
+    me.hurry = 1.5; for (let i = 0; i < 4 && cue === c; i++) { const x = clamp(c.x(), half(), W - half()); if (Math.abs(x - me.x) < 6) break; yield* walkTo(x); } me.hurry = 1;
+    if (cue !== c) return; c.ready();
+    for (let t = 0; cue === c; t += dt) {
+      if (c.talking()) { me.sy = 1 + Math.sin(now * 9) * .006; me.sx = 1; show(...(([r, k]) => [ROW[r], k])(TALK[Math.floor(t / .55) % TALK.length])); }
+      else { const p = c.look?.(); if (p) { [px, py] = p; seenAt = now; } stand(); }
+      yield;
+    }
+  };
+
   // ── 불이 꺼지면 무서워한다 ──
   const isNight = () => 'night' in document.documentElement.dataset;
   const lampX = () => { const q = document.querySelector('.tags [data-thing=lamp]')?.getBoundingClientRect(); return q && q.width && q.top > 0 && q.bottom < H ? q.left + q.width / 2 : null; };
@@ -219,6 +235,7 @@
   const go = (name, ...a) => { me.jig = 0; me.hurry = 1; state = name; run = STATES[name](...a); };
   const next = () => {
     me.rot = 0; me.sx = me.sy = 1;
+    if (cue) return go('tell');
     if (isNight()) { // 밤에는 덜 돌아다니고 자주 떤다. 불빛 가까이 있고 싶어 한다
       if (tired) { tired = false; return go('rest', rnd(1.2, 2.6)); } tired = true; const x = lampX(), far = x !== null && Math.abs(x - me.x) > 150;
       return go(pickOne([['tremble', 4], ...(far && me.on !== 'back' ? [['toLight', 5]] : []), ...(holds('lamp') && spots.lamp && me.on !== 'lamp' && me.on !== 'back' ? [['lamp', 2.5]] : []), ...(me.on === 'lid' ? [['hide', 1.2]] : me.on === 'back' ? [['lurk', 3]] : me.on === 'floor' ? [['walk', 1]] : [['leave', .6]])]));
@@ -253,6 +270,7 @@
     else if (me.on === 'air' && me.goal && !holds(me.goal)) { me.vx = me.vy = 0; go('fall'); } // 뛰어가던 자리가 화면에서 사라졌다
     if (me.on === 'air' && !held && ['rest', 'mood', 'sit', 'patrol', 'tremble'].includes(state)) go('fall'); // 공중에서 쉬지 않는다
     if (feel && me.on !== 'air' && !held) { const f = feel; feel = ''; me.rot = 0; me.sx = me.sy = 1; go(f); }
+    if (cued && me.on !== 'air' && !held) { cued = false; if (cue) { me.rot = 0; me.sx = me.sy = 1; go('tell'); } }
     if (run.next().done) next();
     settle(); me.x = clamp(me.x, me.on === 'back' ? -99 : half(), me.on === 'back' ? W + 99 : W - half()); if (me.on !== 'back') me.y = Math.min(me.y, H - 7); paint(); wake();
   };
@@ -265,7 +283,7 @@
   addEventListener('scroll', still, { passive: true }); addEventListener('resize', still);
 
   // ── 누르기와 끌기 ──
-  const poke = () => { if (calm.matches) { clearTimeout(pose); pose = setTimeout(() => { pose = 0; still(); }, 1600); return still(); } if (me.on === 'air') return; me.rot = 0; me.sx = me.sy = 1; tired = true; go('react'); };
+  const poke = () => { if (onPoke?.()) return; if (calm.matches) { clearTimeout(pose); pose = setTimeout(() => { pose = 0; still(); }, 1600); return still(); } if (me.on === 'air') return; me.rot = 0; me.sx = me.sy = 1; tired = true; go('react'); };
   hit.addEventListener('click', e => { if (e.detail === 0) poke(); }); // 키보드
   hit.addEventListener('pointerdown', e => { if (e.button) return; hit.setPointerCapture(e.pointerId); held = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: me.x - e.clientX, dy: me.y - e.clientY, moved: false, trail: [] }; });
   hit.addEventListener('pointermove', e => {
@@ -289,7 +307,7 @@
     settle(); calm.matches ? still() : wake();
   };
   calm.addEventListener('change', () => { if (!run) return; cancelAnimationFrame(raf); raf = 0; if (calm.matches) { if (me.on === 'air') me.on = 'floor'; still(); } else { last = performance.now(); go('rest', 1); wake(); } });
-  window.pet = { go, get now() { return { state, on: me.on, wear: me.wear, spots, hidden: me.hidden, x: me.x, y: me.y, S, W, H, dir16, tall: tall(), half: half(), top: lap?.Y(.5), ok: lap?.ok, lapH: lap?.h }; } };
+  window.pet = { go, say(c) { cue = c; cued = !!c; if (calm.matches && run) { if (c) { look(); me.on = 'floor'; me.x = clamp(c.x(), half(), W - half()); } still(); c?.ready(); } }, poked(f) { onPoke = f; }, get now() { return { state, on: me.on, wear: me.wear, spots, hidden: me.hidden, x: me.x, y: me.y, S, W, H, dir16, tall: tall(), half: half(), top: lap?.Y(.5), ok: lap?.ok, lapH: lap?.h }; } };
   sheet.src = 'images/pet/sheet.webp'; sit.src = 'images/pet/sit.webp';
   Promise.all([sheet.decode(), sit.decode()]).then(begin, () => {});
 }

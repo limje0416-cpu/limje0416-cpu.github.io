@@ -15,6 +15,7 @@ try { if (localStorage.getItem('desk-night') === '1') document.documentElement.d
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <a class="skip" href="#work">Skip to work</a>
@@ -30,8 +31,6 @@ try { if (localStorage.getItem('desk-night') === '1') document.documentElement.d
     <a data-thing="contact" href="#contact">Contact</a>
   </div>
 </section>
-
-<section id="work" aria-label="Work"></section>
 
 <section id="about">
   <h2>First, decide who owns the state</h2>
@@ -49,6 +48,8 @@ try { if (localStorage.getItem('desk-night') === '1') document.documentElement.d
   </div>
 </section>
 
+<section id="work" aria-label="Work"></section>
+
 <section id="contact">
   <h2>Got a screen worth building? Write to me</h2>
   <p id="mail"></p>
@@ -57,7 +58,7 @@ try { if (localStorage.getItem('desk-night') === '1') document.documentElement.d
 </main>
 
 <nav aria-label="Menu">
-  <a href="#work" data-spy="work">Work</a><a href="#about" data-spy="about">About</a><a href="#contact" data-spy="contact">Contact</a>
+  <a href="#about" data-spy="about">About</a><a href="#work" data-spy="work">Work</a><a href="#contact" data-spy="contact">Contact</a>
   <button id="light" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l4 9H5zM12 12v7M8 20h8"/></svg><span>Lights off</span></button>
 </nav>
 
@@ -82,5 +83,6 @@ try { if (localStorage.getItem('desk-night') === '1') document.documentElement.d
 <script src="letter.js"></script>
 <script src="cursor.js"></script>
 <script src="pet.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>
