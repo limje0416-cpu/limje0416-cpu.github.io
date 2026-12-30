@@ -188,11 +188,12 @@
         const k = me.vy > 0 && ['books', 'lamp'].find(k => holds(k) && Math.abs(me.x - spots[k].x) < spots[k].w && y <= spots[k].y + 2 && me.y >= spots[k].y); if (k) { me.on = k; me.o = k === 'lamp' ? 0 : me.x - spots[k].x; break; }
         if (me.vy > 0 && me.y >= ground(me.x)) { me.on = 'floor'; break; } yield;
       }
-      const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books' && !me.wear) yield* STATES.putOn(); if (me.on === 'lamp') yield* STATES.sway(1.4);
+      const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books') yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에 놓으면 안경을 쓰고, 쓰고 있었으면 벗는다 if (me.on === 'lamp') yield* STATES.sway(1.4);
     },
     *drag() { me.on = 'air'; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
     // 눌렀을 때: 인사, 만세, 부끄러움, 끄덕임. 숨어 있을 때 들키면 쏙 들어갔다 튀어나온다
     *react() {
+      if (me.on === 'books') return yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에서 누르면 안경을 썼다 벗는다
       if (me.on === 'back') { me.rot = 0; yield* rise(me.off, 212 * S, .14, v => me.off = v); yield* wait(.45); yield* STATES.pop(); return yield* act('wave'); }
       const k = pickOne([['wave', 4], ['cheer', 4], ['shy', 2], ['review', 1]].filter(c => c[0] !== lastReact)); lastReact = k; if (k !== 'cheer') return yield* act(k);
       for (let i = 0; i < 2; i++) yield* hop(here(), me.on, { high: 24 });
