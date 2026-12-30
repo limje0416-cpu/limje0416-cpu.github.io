@@ -7,7 +7,7 @@ const root = document.documentElement, calm = matchMedia('(prefers-reduced-motio
 const tags = Object.fromEntries($$('[data-thing]').map(a => [a.dataset.thing, a])), hero = $('#top'), h1 = $('h1');
 $$('h1 span').forEach((s, i) => s.style.setProperty('--d', i));
 let desk = null;
-const pick = k => k === 'lamp' ? toggle() : $('#' + k).scrollIntoView();
+const pick = k => k === 'lamp' ? toggle() : k === 'contact' && window.openLetter ? openLetter() : $('#' + k).scrollIntoView();
 try { desk = makeDesk({ canvas: $('#desk'), tags, onPick: pick, calm }); } catch (e) { hero.classList.add('flat'); console.info('3D is unavailable, showing the text menu instead.'); }
 if (desk && !calm.matches && scrollY < 10 && !location.hash) { desk.arrive = true; hero.classList.add('arrive'); $('main').classList.add('arrive'); }
 

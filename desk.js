@@ -39,7 +39,7 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
       const t = paint(1024, Math.round(1024 * h / w), (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = ink; x.font = font(H * .42, 600); x.textBaseline = 'middle'; x.fillText(title, W * .08, H * .52); x.fillRect(W * .9, H * .2, 3, H * .6); }); texts.push(t);
       const p = mesh(new T.PlaneGeometry(w, h), mat(0xffffff, .8, 0, { map: t, transparent: true }), b, 0, h / 2, d / 2 + .023); p.castShadow = false;
       y += h; });
-    const s = new T.Group(); s.position.set(.06, y + .035, .3); s.rotation.y = -.3; g.add(s);
+    const s = new T.Group(); s.position.set(.06, y + .035, .3); s.rotation.y = -.3; g.add(s); g.specs = s;
     const lens = new T.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .16, roughness: .05 }); mats.push(lens);
     for (const k of [-1, 1]) { const r = mesh(new T.TorusGeometry(.3, .026, 14, 60), dark, s, k * .37, .29, .3); r.scale.y = .9; const l = mesh(new T.CircleGeometry(.29, 40), lens, s, k * .37, .29, .3); l.scale.y = .9; l.castShadow = false;
       rod(V(k * .66, .36, .28), V(k * .6, .33, -.6), .02, dark, s); rod(V(k * .6, .33, -.6), V(k * .58, .02, -.82), .022, dark, s); }
@@ -87,10 +87,10 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
     mesh(slab(2.2, .95, .07, .12, .02), wire, g);
     const front = mesh(upright(2.1, .62, .05, .12, .015), wire, g, 0, .36, .36); front.rotation.x = -.06; mesh(upright(2.1, 1.15, .05, .12, .015), wire, g, 0, .62, -.42).rotation.x = -.08;
     const env = (z, y, tilt, c, draw) => { const e = new T.Group(); e.position.set(0, y, z); e.rotation.set(-.1, 0, tilt); g.add(e); mesh(upright(1.95, 1.32, .03, .03, .008), mat(c, .92), e);
-      const t = paint(975, 660, draw); texts.push(t); const p = mesh(new T.PlaneGeometry(1.95, 1.32), mat(0xffffff, .92, 0, { map: t, transparent: true }), e, 0, 0, .032); p.castShadow = false; };
+      const t = paint(975, 660, draw); texts.push(t); const p = mesh(new T.PlaneGeometry(1.95, 1.32), mat(0xffffff, .92, 0, { map: t, transparent: true }), e, 0, 0, .032); p.castShadow = false; return e; };
     const flap = (x, W, H) => { x.clearRect(0, 0, W, H); x.strokeStyle = '#0002'; x.lineWidth = 4; x.beginPath(); x.moveTo(8, 12); x.lineTo(W / 2, H * .56); x.lineTo(W - 8, 12); x.stroke(); };
     env(-.28, 1.28, .05, 0xb9808a, flap); env(-.05, 1.08, -.045, 0xd9d3c6, flap);
-    env(.17, .9, .02, 0xf6f3ec, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#26272a'; x.font = font(56, 600); x.fillText('To Jaeeun', 64, 116); x.fillStyle = '#00000022'; x.fillRect(66, 158, 250, 4); x.fillRect(66, 200, 190, 4);
+    g.letter = env(.17, .9, .02, 0xf6f3ec, (x, W, H) => { x.clearRect(0, 0, W, H); x.fillStyle = '#26272a'; x.font = font(56, 600); x.fillText('To Jaeeun', 64, 116); x.fillStyle = '#00000022'; x.fillRect(66, 158, 250, 4); x.fillRect(66, 200, 190, 4);
       x.fillStyle = '#b9808a'; x.fillRect(W - 184, 48, 128, 156); x.strokeStyle = '#fff'; x.lineWidth = 6; x.strokeRect(W - 172, 60, 104, 132); x.fillStyle = '#fff'; x.font = font(56, 700); x.textAlign = 'center'; x.fillText('JE', W - 120, 146); x.textAlign = 'left';
       x.strokeStyle = '#26272a88'; x.lineWidth = 4; x.beginPath(); x.arc(W - 230, 170, 58, 0, 7); x.stroke(); for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(W - 420, 150 + i * 20); x.quadraticCurveTo(W - 360, 138 + i * 20, W - 290, 152 + i * 20); x.stroke(); } });
   }
@@ -143,7 +143,7 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
   const place = () => { cam.updateMatrixWorld(); for (const k in tags) { const p = V(things[k].g.position.x, things[k].y, 1.3).project(cam); tags[k].style.transform = `translate(${((p.x + 1) / 2 * W).toFixed(1)}px,${((1 - p.y) / 2 * H + 12).toFixed(1)}px) translateX(-50%)`; } };
 
   // ── 움직임 ──
-  let dark01 = 0, night = 0, hover = null, raf = 0, last = 0, born = 0, seen = true, beat = 0;
+  let dip = 0, dipV = 0, dark01 = 0, night = 0, hover = null, raf = 0, last = 0, born = 0, seen = true, beat = 0;
   const ray = new T.Raycaster(), ptr = new T.Vector2(), plane = new T.Plane(V(0, 0, 1), -2.2);
   const under = (x, y) => { ptr.set(x / W * 2 - 1, 1 - y / H * 2); ray.setFromCamera(ptr, cam); return ray; };
   const hit = (x, y) => { under(x, y); for (const h of ray.intersectObjects(Object.values(things).map(t => t.lift), true)) for (let o = h.object; o; o = o.parent) for (const k in things) if (things[k].lift === o) return k; return null; };
@@ -154,7 +154,7 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
     dark01 = go(dark01, night, 5); aim.lerp(want, calm.matches ? 1 : 1 - Math.exp(-dt * 6));
     let i = 0, busy = Math.abs(dark01 - night) > .002 || aim.distanceTo(want) > .01;
     for (const k of ['work', 'lamp', 'about', 'contact']) { const t = things[k], e = calm.matches || !api.arrive ? 1 : Math.max(0, Math.min(1, (born - .35 - i++ * .13) / .8)), s = 1 - Math.pow(1 - e, 4); t.up = go(t.up, hover === k ? .14 : 0, 10); t.lift.position.y = t.up + (1 - s) * 1.6; t.lift.visible = e > 0; t.lift.scale.setScalar(.9 + s * .1); t.blob.material.opacity = s * (1 - t.up * 2) * (1 - dark01 * .1); if (e < 1 || Math.abs(t.up - (hover === k ? .14 : 0)) > .002) busy = true; }
-    head.lookAt(aim);
+    head.lookAt(aim); dipV += (-dip * 150 - dipV * 9) * dt; dip += dipV * dt; head.rotateX(dip);
     if (now - beat > 1600 && !calm.matches) { beat = now; kept = (kept + 1) % 6; screen.redraw(); }
     const d = dark01; mats.forEach(m => { m.envMapIntensity = .8 - d * .6; });
     sun.intensity = 2.3 * (1 - d) + .05 * d; catcher.opacity = (d > .5 ? .34 : .17) * Math.abs(1 - 2 * d); sun.castShadow = d <= .5; spot.castShadow = d > .5; spot.intensity = d * 95; bulb.emissiveIntensity = d * 5; inner.emissiveIntensity = d * 1.5;
@@ -181,6 +181,12 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
     const left = arc(-1.69, Math.PI), right = arc(1.69, Math.PI / 2);
     return { hinge: at(g.lid, 0, 0, .04)[1], left, right, outline: [at(g.lid, -1.85, 0, .04), ...left, ...right, at(g.lid, 1.85, 0, .04), at(g, 1.85, .13, -1.2), at(g, 1.85, 0, 1.22), at(g, -1.85, 0, 1.22), at(g, -1.85, .13, -1.2)] };
   };
-  const api = { arrive: false, laptop, point, night(on, now) { night = on ? 1 : 0; if (now) dark01 = night; wake(); }, size };
+  // 펫이 올라설 책 더미와 스탠드 관절, 편지가 날아오를 자리
+  const spots = () => {
+    if (!W || !H) return {};
+    const r = canvas.getBoundingClientRect(), on = (k, x, y, z, w) => { const o = things[k].lift; o.updateWorldMatrix(true, true); const at = X => { const p = V(X, y, z).applyMatrix4(o.matrixWorld).project(cam); return [r.left + (p.x + 1) / 2 * W, r.top + (1 - p.y) / 2 * H]; }, a = at(x - w), b = at(x + w); return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, w: (b[0] - a[0]) / 2 }; };
+    return { books: on('about', 0, .96, .7, .95), lamp: on('lamp', -.3, 3.5, 0, .4), letter: on('contact', 0, .9, .2, .975) };
+  };
+  const api = { arrive: false, laptop, spots, glasses(v) { things.about.lift.specs.visible = v; wake(); }, letter(v) { things.contact.lift.letter.visible = v; wake(); }, nod() { if (!calm.matches) dipV += 2.4; wake(); }, point, night(on, now) { night = on ? 1 : 0; if (now) dark01 = night; wake(); }, size };
   size(); return api;
 };

@@ -18,8 +18,29 @@
   // ── 그리기 ──
   let shown = '', cells = new Map(), hasLook = false;
   const cell = (row, col) => { const k = row * 8 + col; if (!cells.has(k)) { ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sheet, col * CW, row * CH, CW, CH, 0, 0, CW, CH); cells.set(k, ctx.getImageData(0, 0, CW, CH).data); shown = ''; } return cells.get(k); };
-  const show = (row, col) => { const k = row + ':' + col; if (k === shown) return; shown = k; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sheet, col * CW, row * CH, CW, CH, 0, 0, CW, CH); };
-  const showSit = () => { if (shown === 'sit') return; shown = 'sit'; const h = 178, w = h * sit.width / sit.height; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sit, 96 - w / 2, FOOT - h, w, h); };
+  // 안경: 칸마다 두 눈의 자리 [왼x, 왼y, 오른x, 오른y]. 손으로 눈을 가린 칸에서는 이마 위로 올려 쓴다
+  const EYES = [
+    [[88, 54.5, 112.5, 57.5], [88, 51.5, 113, 54.5], [85, 56, 113, 59], [86, 56, 112, 58.5], [89, 54, 115, 57.5], [88, 57, 111.5, 59.5]],
+    [[126, 65, 142.5, 67], [127, 64, 143.5, 66], [127, 61, 143.5, 63], [127, 63, 143.5, 65], [127, 64.5, 143.5, 66.5], [129, 64.5, 145.5, 66.5], [128.5, 61, 145, 63], [128.5, 62.5, 145, 64.5]],
+    [[48.5, 67, 65, 65], [48.5, 65.5, 65, 63.5], [50, 62.5, 66.5, 60.5], [49.5, 65, 66, 63], [46.5, 66.5, 63, 64.5], [46, 66.5, 62.5, 64.5], [47, 63, 63.5, 61], [46, 64.5, 62.5, 62.5]],
+    [[89, 58, 114, 61], [89, 57.5, 112, 61], [92, 60, 118.5, 67], [90, 58.5, 114.5, 62.5]],
+    [[88, 64.5, 113, 67], [92, 85, 116, 87.5], [93, 52.5, 120, 60], [88.5, 75.5, 117, 84], [87, 64.5, 114, 67]],
+    [[88, 55.5, 112.5, 58], [87, 59, 113, 61], [88, 71.5, 112.5, 73.5], [87, 86, 115, 88], [86, 60, 112, 61.5], [87, 91, 114, 94.5], [87, 81, 114.5, 85], [86, 57, 112, 59.5]],
+    [[88, 60, 112.5, 62.5], [88, 60.5, 114, 67], [91.5, 55.5, 115.5, 66.5], [89, 60, 118, 74], [88.5, 59.5, 113.5, 68.5], [86.5, 61, 111, 63]],
+    [[89, 62, 113, 64], [85.5, 55.5, 110, 62.5], [88.5, 69.5, 116, 76.5], [90.5, 67, 116.5, 71], [91, 66, 116.5, 71], [89, 67, 115.5, 71]],
+    [[92, 56, 117, 60.5], [98.5, 68, 123, 73], [102, 89, 129.5, 92], [92, 64.5, 117.5, 60], [100.5, 55, 127, 67], [89, 58.5, 114, 62]]
+  ];
+  const specs = ([ax, ay, bx, by], mx = 0, my = 0) => {
+    const d = Math.hypot(bx - ax, by - ay), side = d < 20, R = side ? 11.5 : d * .46, near = ax > 100 ? 0 : 1; // 옆얼굴이면 먼 쪽 알이 좁아진다
+    ctx.save(); ctx.translate((ax + bx) / 2 + mx, (ay + by) / 2 + my + 1.5); ctx.rotate(Math.atan2(by - ay, bx - ax)); ctx.lineCap = 'round';
+    [-1, 1].forEach((k, i) => { const w = side && i !== near ? R * .5 : R * (side ? .86 : 1), x = k * d / 2;
+      ctx.beginPath(); ctx.ellipse(x, 0, w, R * .93, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); ctx.strokeStyle = '#141416'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, 0, w * .68, R * .62, 0, 3.6, 4.4); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = '#141416'; ctx.lineWidth = 2.4; if (!side || i === near) { ctx.beginPath(); ctx.moveTo(x + k * w, -2); ctx.lineTo(x + k * (w + (side ? 17 : 5)), side ? 1 : -4); ctx.stroke(); } });
+    ctx.beginPath(); ctx.moveTo(-d / 2 + (side && near ? R * .5 : R * (side ? .86 : 1)), -2); ctx.quadraticCurveTo(0, -5, d / 2 - (side && !near ? R * .5 : R * (side ? .86 : 1)), -2); ctx.stroke(); ctx.restore();
+  };
+  const show = (row, col) => { const k = row + ':' + col + me.wear; if (k === shown) return; shown = k; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sheet, col * CW, row * CH, CW, CH, 0, 0, CW, CH); if (me.wear && EYES[row]) specs(EYES[row][col]); };
+  const showSit = () => { if (shown === 'sit' + me.wear) return; shown = 'sit' + me.wear; const h = 178, w = h * sit.width / sit.height; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sit, 96 - w / 2, FOOT - h, w, h); if (me.wear) specs([88, 89.7, 113.6, 95.2]); };
   // 정면 얼굴을 공처럼 돌린다. 얼굴 가운데일수록 많이, 머리 윤곽은 조금 움직인다. 머리카락 끝은 살랑인다
   const out = new ImageData(CW, CH);
   const turnHead = (src, gx, gy, t) => {
@@ -40,15 +61,17 @@
   };
 
   // ── 몸과 주변 ──
-  // on: floor(화면 바닥) · lid(노트북 위) · back(노트북 뒤) · air(공중)
-  const me = { x: 0, y: 0, u: .5, off: 0, on: 'floor', hidden: false, rot: 0, sx: 1, sy: 1, vx: 0, vy: 0, jig: 0, hurry: 1 };
-  let W = 1, H = 1, S = .62, lap = null, bar = null, dt = 0, now = 0, state = '', run = null, held = null;
+  // on: floor(화면 바닥) · lid(노트북 위) · back(노트북 뒤) · books(책 위) · lamp(스탠드 위) · air(공중)
+  const me = { x: 0, y: 0, u: .5, off: 0, on: 'floor', hidden: false, rot: 0, sx: 1, sy: 1, vx: 0, vy: 0, jig: 0, hurry: 1, o: 0, goal: null, wear: false };
+  let W = 1, H = 1, S = .62, lap = null, spots = {}, bar = null, dt = 0, now = 0, state = '', run = null, held = null;
   const half = () => 54 * S, tall = () => 196 * S;
   const look = () => {
     W = room.clientWidth; H = room.clientHeight; bar = nav?.getBoundingClientRect();
     const l = window.desk3d?.laptop?.(); lap = null; S = W < 760 ? .5 : .64;
     if (l) { const a = l.left[4], b = l.right[0], w = b[0] - a[0]; lap = { x0: l.outline[0][0], x1: l.right[4][0], w, h: l.hinge - a[1], hinge: l.hinge, outline: l.outline, X: u => a[0] + w * u, U: x => (x - a[0]) / w, Y: u => a[1] + (b[1] - a[1]) * clamp(u, 0, 1) + 3 }; S = clamp(lap.h * .92 / 196, .4, S); lap.ok = lap.Y(.5) > tall() * .8 + 8 && lap.hinge < H + 20; }
+    spots = window.desk3d?.spots?.() || {}; for (const k of ['books', 'lamp']) if (spots[k]) spots[k].ok = spots[k].y > tall() + 6 && spots[k].y < H - 20 && spots[k].x > half() && spots[k].x < W - half();
   };
+  const holds = on => on === 'lid' || on === 'back' ? !!lap?.ok : on === 'books' || on === 'lamp' ? !!spots[on]?.ok : true; // 아직 디딜 수 있는 자리인지
   const ground = x => bar && x > bar.left - 14 && x < bar.right + 14 ? bar.top + 3 : H - 7;
   // 링크나 버튼을 가리는 자리인지. 몸통 크기의 네모로 견준다
   const links = [...document.querySelectorAll('a[href],main button,nav button,input')];
@@ -56,6 +79,7 @@
   const free = x => { const y = ground(x); return !covers(x - 42 * S, y - 195 * S, x + 42 * S, y - 7 * S); };
   const settle = () => {
     if (me.on === 'floor') { me.x = clamp(me.x, half(), W - half()); me.y = ground(me.x); }
+    if (me.on === 'books' || me.on === 'lamp') { me.x = spots[me.on].x + me.o; me.y = spots[me.on].y; }
     if (me.on === 'lid') { me.x = lap.X(me.u); me.y = lap.Y(me.u); }
     if (me.on === 'back') { me.x = lap.X(me.u); me.y = lap.Y(.5) + me.off; }
   };
@@ -74,7 +98,7 @@
     me.sy = 1 + Math.sin(now * 2.1) * .009; me.sx = 1 - Math.sin(now * 2.1) * .004;
     if (blinkT < 0 && now > blink) blinkT = now; let col = 0; if (blinkT >= 0) { const b = now - blinkT; col = b < .07 ? 2 : b < .17 ? 3 : 0; if (b >= .17) { blinkT = -1; blink = now + rnd(2.2, 5.5); } }
     if (now - drawn < .06) return; drawn = now;
-    if (hasLook && dir16 >= 0 && !col) show(9 + (dir16 >> 3), dir16 & 7); else turnHead(cell(ROW.idle, col), gx, gy, now);
+    if (hasLook && dir16 >= 0 && !col && !me.wear) show(9 + (dir16 >> 3), dir16 & 7); else { turnHead(cell(ROW.idle, col), gx, gy, now); if (me.wear) specs(EYES[0][col], gx * 7.6, gy * 6); }
   };
 
   // ── 동작 조각 ──
@@ -84,13 +108,13 @@
   // 목표가 스크롤로 움직여도 따라가도록 to()를 매 프레임 다시 묻는다
   function* hop(to, on, { cover, high = 0 } = {}) {
     for (let t = 0; t < .17; t += dt) { show(ROW.jump, 1); me.sy = 1 - t * .5; yield; }
-    const x = me.x, y = me.y, g = to(), far = Math.hypot(g.x - x, g.y - y), time = clamp(.42 + far / 1500, .46, .95); me.on = 'air'; me.sx = me.sy = 1;
+    const x = me.x, y = me.y, g = to(), far = Math.hypot(g.x - x, g.y - y), time = clamp(.42 + far / 1500, .46, .95); me.on = 'air'; me.goal = on; me.sx = me.sy = 1;
     const peak = Math.min(Math.max(30, 34 + Math.abs(g.x - x) * .14 + high), Math.max(20, Math.min(y, g.y) - tall() - 4));
     for (let t = 0; t < 1; t += dt / time) {
       const p = to(); me.x = x + (p.x - x) * t; me.y = y + (p.y - y) * t - 4 * peak * t * (1 - t); me.rot = clamp((p.x - x) * .02, -9, 9) * Math.sin(t * Math.PI);
       if (cover !== undefined && t > .5) me.hidden = cover; show(ROW.jump, t < .62 ? 2 : 3); yield;
     }
-    const p = to(); me.rot = 0; me.x = p.x; me.y = p.y; me.on = on; if (lap && on !== 'floor') me.u = lap.U(p.x);
+    const p = to(); me.rot = 0; me.x = p.x; me.y = p.y; me.on = on; me.goal = null; if (on === 'lid' || on === 'back') me.u = lap.U(p.x); if (spots[on]) me.o = p.x - spots[on].x;
     if (cover !== undefined) me.hidden = cover; if (!me.hidden) yield* land();
   }
   let step = 0;
@@ -104,6 +128,9 @@
     }
   }
   const onLid = u => () => ({ x: lap.X(u), y: lap.Y(u) });
+  const spot = k => () => ({ x: spots[k].x, y: spots[k].y });
+  const here = () => { const { on, x, u, o } = me; return () => on === 'lid' ? onLid(u)() : on === 'books' || on === 'lamp' ? { x: spots[on].x + o, y: spots[on].y } : { x, y: ground(x) }; };
+  function* near(x) { if (me.on === 'floor' && Math.abs(x - me.x) > 420) yield* walkTo(x + Math.sign(me.x - x) * rnd(120, 260)); }
   const edge = () => clamp(38 * S / lap.w, .06, .3);
   const rise = function* (from, to, s, set) { for (let t = 0; t < 1; t += dt / s) { set(from + (to - from) * ease(t)); stand(); yield; } set(to); };
 
@@ -117,6 +144,19 @@
     },
     *mood() { yield* act(pickOne([['think', 3], ['review', 3], ['wait', 2], ['wave', 2]])); },
     *climb() { const u = rnd(.12, .88); if (Math.abs(lap.X(u) - me.x) > 420) yield* walkTo(lap.X(u) + Math.sign(me.x - lap.X(u)) * rnd(150, 300)); yield* hop(onLid(u), 'lid', { high: 40 }); },
+    // 책 위로 올라가 안경을 쓴다. 이미 쓰고 있으면 제자리에 돌려놓는다
+    *books() { yield* near(spots.books.x); yield* hop(spot('books'), 'books', { high: 40 }); yield* me.wear ? STATES.putBack() : STATES.putOn(); },
+    *bend(on) { me.rot = 0; yield* wait(.38, () => show(ROW.jump, 1)); me.wear = on; window.desk3d?.glasses(!on); yield* wait(.3, () => show(ROW.jump, 1)); },
+    *putOn() { yield* STATES.bend(true); yield* wait(1.1); yield* act('review'); },
+    *putBack() { yield* STATES.bend(false); yield* wait(.6); yield* act('wave'); },
+    // 스탠드 위에서는 두 팔을 벌리고 균형을 잡는다. 올라설 때 갓이 끄덕인다
+    *lamp() { yield* near(spots.lamp.x); yield* hop(spot('lamp'), 'lamp', { high: 46 }); window.desk3d?.nod(); yield* STATES.sway(1.6); },
+    *sway(s = rnd(1.4, 2.4)) { for (let t = 0; t < s; t += dt) { show(ROW.jump, 2); me.rot = Math.sin(t * 7) * 8 * (1 - t / s); yield; } me.rot = 0; yield* wait(.6); },
+    *leave() {
+      if (me.on === 'lid') return yield* STATES.down(); if (me.on === 'floor') return; if (me.on === 'back') return yield* STATES.pop();
+      if (me.on === 'books' && me.wear && Math.random() < .5) yield* STATES.putBack(); // 절반은 안경을 쓴 채로 돌아다닌다
+      const from = me.x, to = () => clamp(from + (Math.random() < .5 ? -1 : 1) * rnd(40, 240), half(), W - half()); let x = to(); for (let i = 0; i < 25 && !free(x); i++) x = to(); yield* hop(() => ({ x, y: ground(x) }), 'floor', { high: 10 });
+    },
     *patrol() { const to = clamp(me.u < .5 ? rnd(.6, 1) : rnd(0, .4), edge(), 1 - edge()); while (Math.abs(to - me.u) * lap.w > 2) { const way = Math.sign(to - me.u); me.u += way * Math.min(Math.abs(to - me.u), 150 * S * dt / lap.w); stride(way); yield; } },
     *sit() { me.sx = 1.05; me.sy = .93; yield* wait(.1, showSit); yield* wait(rnd(6, 11), () => { showSit(); me.sy = 1 + Math.sin(now * 2.1) * .01; me.sx = 1; me.rot = Math.sin(now * .9) * 1.1; }); me.rot = 0; },
     *down() { const way = me.u < .5 ? -1 : 1, near = () => clamp(lap.X(way < 0 ? 0 : 1) + way * rnd(-60, 170), half(), W - half()); let x = near(); for (let i = 0; i < 25 && !free(x); i++) x = near(); yield* hop(() => ({ x, y: ground(x) }), 'floor', { high: 10 }); },
@@ -139,35 +179,36 @@
     },
     *pop() { const u = clamp(me.u, edge(), 1 - edge()); me.u = u; me.rot = 0; yield* rise(me.off, 206 * S, .1, v => me.off = v); yield* hop(onLid(u), 'lid', { cover: false, high: 50 }); },
     *fall() {
-      me.on = 'air'; me.hidden = false; me.rot = 0; me.sx = me.sy = 1;
+      me.on = 'air'; me.goal = null; me.hidden = false; me.rot = 0; me.sx = me.sy = 1;
       for (;;) {
         const y = me.y; me.vy += 2500 * dt; me.x += me.vx * dt; me.y += me.vy * dt; me.vx *= Math.exp(-dt * 1.2);
         if (me.x < half() || me.x > W - half()) { me.x = clamp(me.x, half(), W - half()); me.vx *= -.4; } if (me.y < tall()) { me.y = tall(); me.vy = Math.max(0, me.vy); }
         me.rot = clamp(me.vx * .015, -16, 16); show(ROW.jump, me.vy < 260 ? 2 : 3);
         if (lap?.ok && me.vy > 0) { const u = lap.U(me.x), top = lap.Y(u); if (u > .02 && u < .98 && y <= top + 2 && me.y >= top) { me.u = clamp(u, edge(), 1 - edge()); me.on = 'lid'; break; } }
+        const k = me.vy > 0 && ['books', 'lamp'].find(k => holds(k) && Math.abs(me.x - spots[k].x) < spots[k].w && y <= spots[k].y + 2 && me.y >= spots[k].y); if (k) { me.on = k; me.o = k === 'lamp' ? 0 : me.x - spots[k].x; break; }
         if (me.vy > 0 && me.y >= ground(me.x)) { me.on = 'floor'; break; } yield;
       }
-      const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; yield* land(hard);
+      const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books' && !me.wear) yield* STATES.putOn(); if (me.on === 'lamp') yield* STATES.sway(1.4);
     },
-    *drag() { me.on = 'air'; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
+    *drag() { me.on = 'air'; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
     // 눌렀을 때: 인사, 만세, 부끄러움, 끄덕임. 숨어 있을 때 들키면 쏙 들어갔다 튀어나온다
     *react() {
       if (me.on === 'back') { me.rot = 0; yield* rise(me.off, 212 * S, .14, v => me.off = v); yield* wait(.45); yield* STATES.pop(); return yield* act('wave'); }
       const k = pickOne([['wave', 4], ['cheer', 4], ['shy', 2], ['review', 1]].filter(c => c[0] !== lastReact)); lastReact = k; if (k !== 'cheer') return yield* act(k);
-      for (let i = 0; i < 2; i++) { const at = me.on, x = me.x, u = me.u; yield* hop(() => at === 'lid' ? onLid(u)() : { x, y: ground(x) }, at, { high: 24 }); }
+      for (let i = 0; i < 2; i++) yield* hop(here(), me.on, { high: 24 });
     },
   };
   // ── 불이 꺼지면 무서워한다 ──
   const isNight = () => 'night' in document.documentElement.dataset;
   const lampX = () => { const q = document.querySelector('.tags [data-thing=lamp]')?.getBoundingClientRect(); return q && q.width && q.top > 0 && q.bottom < H ? q.left + q.width / 2 : null; };
   const shiver = (col, k = 1) => () => { show(ROW.shy, col); me.jig = Math.sin(now * 62) * 1.3 * k; me.rot = Math.sin(now * 47) * .7 * k; me.sy = .985; };
-  const jump = function* (high) { const at = me.on, x = me.x, u = me.u; yield* hop(() => at === 'lid' ? onLid(u)() : { x, y: ground(x) }, at, { high }); };
+  const jump = function* (high) { yield* hop(here(), me.on, { high }); };
   Object.assign(STATES, {
     *scare() { if (me.on === 'back') { me.rot = 0; yield* STATES.pop(); } else yield* jump(14); tired = false; yield* STATES.tremble(rnd(2.4, 3.2)); },
     // 눈을 가리고 떨다가, 손을 살짝 내리고 살핀 뒤 다시 가린다
     *tremble(s = rnd(2, 3.4)) { yield* wait(.12, shiver(3)); yield* wait(s, shiver(4)); yield* wait(rnd(.6, 1.1), shiver(5, .6)); yield* wait(rnd(1, 1.8), shiver(4)); me.jig = me.rot = 0; },
     // 스탠드 불빛 쪽으로 후다닥 달려간다
-    *toLight() { const x = lampX(); if (x === null) return; me.hurry = 1.8; if (me.on === 'lid') yield* STATES.down(); let to = x; for (let i = 0; i < 25; i++) { to = clamp(x + rnd(-120, 120), half(), W - half()); if (free(to)) break; } yield* walkTo(to); me.hurry = 1; },
+    *toLight() { const x = lampX(); if (x === null) return; me.hurry = 1.8; if (me.on !== 'floor') yield* STATES.leave(); let to = x; for (let i = 0; i < 25; i++) { to = clamp(x + rnd(-120, 120), half(), W - half()); if (free(to)) break; } yield* walkTo(to); me.hurry = 1; },
     *relief() { if (me.on === 'back') { me.rot = 0; yield* STATES.pop(); } yield* wait(.5, () => show(ROW.shy, 6)); yield* wait(.25, () => show(ROW.shy, 7)); yield* jump(26); yield* act('wave'); },
   });
   let feel = '';
@@ -178,12 +219,15 @@
     me.rot = 0; me.sx = me.sy = 1;
     if (isNight()) { // 밤에는 덜 돌아다니고 자주 떤다. 불빛 가까이 있고 싶어 한다
       if (tired) { tired = false; return go('rest', rnd(1.2, 2.6)); } tired = true; const x = lampX(), far = x !== null && Math.abs(x - me.x) > 150;
-      return go(pickOne([['tremble', 4], ...(far && me.on !== 'back' ? [['toLight', 5]] : []), ...(me.on === 'lid' ? [['hide', 1.2]] : me.on === 'back' ? [['lurk', 3]] : [['walk', 1]])]));
+      return go(pickOne([['tremble', 4], ...(far && me.on !== 'back' ? [['toLight', 5]] : []), ...(holds('lamp') && spots.lamp && me.on !== 'lamp' && me.on !== 'back' ? [['lamp', 2.5]] : []), ...(me.on === 'lid' ? [['hide', 1.2]] : me.on === 'back' ? [['lurk', 3]] : me.on === 'floor' ? [['walk', 1]] : [['leave', .6]])]));
     }
     if (tired) { tired = false; return go('rest'); } tired = true; // 행동 하나가 끝나면 반드시 쉰다
-    if (me.on === 'lid') return go(pickOne([['patrol', 3], ['sit', 3], ['hide', 4], ['down', 1.6], ['mood', 1]]));
+    const trip = [...(spots.books?.ok ? [['books', me.wear ? 5 : 2.6]] : []), ...(spots.lamp?.ok ? [['lamp', 2.2]] : [])];
+    if (me.on === 'books') return go(pickOne([['leave', 3], ['mood', 1.4], ...(me.wear ? [['sit', 3]] : [])]));
+    if (me.on === 'lamp') return go(pickOne([['leave', 3], ['sway', 1.6], ['mood', 1.4]]));
+    if (me.on === 'lid') return go(pickOne([['patrol', 3], ['sit', 3], ['hide', 4], ['down', 1.6], ['mood', 1], ...trip]));
     if (me.on === 'back') return go('lurk');
-    go(pickOne([['walk', 4], ['mood', 1.6], ...(lap?.ok ? [['climb', 4.5]] : [])]));
+    go(pickOne([['walk', 4], ['mood', 1.6], ...(lap?.ok ? [['climb', 4]] : []), ...trip]));
   };
 
   // ── 매 프레임 ──
@@ -198,8 +242,8 @@
   };
   const frame = t => {
     raf = 0; dt = Math.min(.05, (t - last) / 1000); last = t; now += dt; look();
-    if (me.on !== 'floor' && me.on !== 'air' && !lap?.ok) { me.vx = me.vy = 0; me.x = clamp(me.x, half(), W - half()); me.y = clamp(me.y, tall(), H - 7); go('fall'); }
-    else if (['hello', 'climb', 'hide', 'pop', 'lurk', 'react', 'scare', 'relief'].includes(state) && me.on === 'air' && !lap?.ok) { me.vx = me.vy = 0; go('fall'); }
+    if (!holds(me.on)) { me.vx = me.vy = 0; me.x = clamp(me.x, half(), W - half()); me.y = clamp(me.y, tall(), H - 7); go('fall'); }
+    else if (me.on === 'air' && me.goal && !holds(me.goal)) { me.vx = me.vy = 0; go('fall'); } // 뛰어가던 자리가 화면에서 사라졌다
     if (me.on === 'air' && !held && ['rest', 'mood', 'sit', 'patrol', 'tremble'].includes(state)) go('fall'); // 공중에서 쉬지 않는다
     if (feel && me.on !== 'air' && !held) { const f = feel; feel = ''; me.rot = 0; me.sx = me.sy = 1; go(f); }
     if (run.next().done) next();
@@ -238,7 +282,7 @@
     settle(); calm.matches ? still() : wake();
   };
   calm.addEventListener('change', () => { cancelAnimationFrame(raf); raf = 0; if (calm.matches) { if (me.on === 'air') me.on = 'floor'; still(); } else { last = performance.now(); go('rest', 1); wake(); } });
-  window.pet = { go, get now() { return { state, on: me.on, hidden: me.hidden, x: me.x, y: me.y, S, W, H, dir16, tall: tall(), half: half(), top: lap?.Y(.5), ok: lap?.ok, lapH: lap?.h }; } };
+  window.pet = { go, get now() { return { state, on: me.on, wear: me.wear, spots, hidden: me.hidden, x: me.x, y: me.y, S, W, H, dir16, tall: tall(), half: half(), top: lap?.Y(.5), ok: lap?.ok, lapH: lap?.h }; } };
   sheet.src = 'images/pet/sheet.webp'; sit.src = 'images/pet/sit.webp';
   Promise.all([sheet.decode(), sit.decode()]).then(begin, () => {});
 }
