@@ -74,9 +74,11 @@ const start = () => {
   // 대답하지 않고 아래로 내려가면 따라다니며 조르지 않는다
   addEventListener('scroll', () => { if (asking && scrollY > askedAt + innerHeight * .5) leave(); }, { passive: true });
   greeted(() => { if (scrollY < innerHeight * .4 && !$('dialog[open]')) invite(); });
+  // 말풍선이 떠 있을 때 펫을 끌면 놀고 싶은 것이니 권유를 거둔다
+  $('.pet button').addEventListener('pointermove', () => { if (asking && pet.now.state === 'drag') leave(); });
   // 펫을 누르면 먼저 반응하고, 다시 안내를 권한다. 책 위에서는 안경만 쓰고 벗는다
   pet.poked(() => {
-    if (tour.classList.contains('on')) { full?.(); return true; } if (asking) return true;
+    if (tour.classList.contains('on')) { full?.(); return true; } if (asking) { if (pet.now.on !== 'books') return true; leave(); return false; }
     if (pet.now.on !== 'books') { const t = setInterval(() => { if (pet.now.state === 'react' && !calm.matches) return; clearInterval(t); if (pet.now.state !== 'drag' && !tour.classList.contains('on')) invite(); }, 200); }
     return false;
   });
