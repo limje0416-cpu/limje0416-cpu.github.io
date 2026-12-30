@@ -62,7 +62,7 @@
 
   // ── 몸과 주변 ──
   // on: floor(화면 바닥) · lid(노트북 위) · back(노트북 뒤) · books(책 위) · lamp(스탠드 위) · air(공중)
-  const me = { x: 0, y: 0, u: .5, off: 0, on: 'floor', hidden: false, rot: 0, sx: 1, sy: 1, vx: 0, vy: 0, jig: 0, hurry: 1, o: 0, goal: null, wear: false };
+  const me = { x: 0, y: 0, u: .5, off: 0, on: 'floor', hidden: false, rot: 0, sx: 1, sy: 1, vx: 0, vy: 0, jig: 0, hurry: 1, o: 0, goal: null, wear: false, low: 9, slip: false };
   let W = 1, H = 1, S = .62, lap = null, spots = {}, bar = null, dt = 0, now = 0, state = '', run = null, held = null;
   const half = () => 54 * S, tall = () => 196 * S;
   const look = () => {
@@ -70,6 +70,7 @@
     const l = window.desk3d?.laptop?.(); lap = null; S = W < 760 ? .5 : .64;
     if (l) { const a = l.left[4], b = l.right[0], w = b[0] - a[0]; lap = { x0: l.outline[0][0], x1: l.right[4][0], w, h: l.hinge - a[1], hinge: l.hinge, outline: l.outline, X: u => a[0] + w * u, U: x => (x - a[0]) / w, Y: u => a[1] + (b[1] - a[1]) * clamp(u, 0, 1) + 3 }; S = clamp(lap.h * .92 / 196, .4, S); lap.ok = lap.Y(.5) > tall() * .8 + 8 && lap.hinge < H + 20; }
     spots = window.desk3d?.spots?.() || {}; for (const k of ['books', 'lamp']) if (spots[k]) spots[k].ok = spots[k].y > tall() + 6 && spots[k].y < H - 20 && spots[k].x > half() && spots[k].x < W - half();
+    if (spots.lamp?.tilt[1] > .1) spots.lamp.ok = false; // 갓이 위를 보면 디딜 수 없다
   };
   const holds = on => on === 'lid' || on === 'back' ? !!lap?.ok : on === 'books' || on === 'lamp' ? !!spots[on]?.ok : true; // 아직 디딜 수 있는 자리인지
   const ground = x => bar && x > bar.left - 14 && x < bar.right + 14 ? bar.top + 3 : H - 7;
@@ -185,12 +186,12 @@
         if (me.x < half() || me.x > W - half()) { me.x = clamp(me.x, half(), W - half()); me.vx *= -.4; } if (me.y < tall()) { me.y = tall(); me.vy = Math.max(0, me.vy); }
         me.rot = clamp(me.vx * .015, -16, 16); show(ROW.jump, me.vy < 260 ? 2 : 3);
         if (lap?.ok && me.vy > 0) { const u = lap.U(me.x), top = lap.Y(u); if (u > .02 && u < .98 && y <= top + 2 && me.y >= top) { me.u = clamp(u, edge(), 1 - edge()); me.on = 'lid'; break; } }
-        const k = me.vy > 0 && ['books', 'lamp'].find(k => holds(k) && Math.abs(me.x - spots[k].x) < spots[k].w && y <= spots[k].y + 2 && me.y >= spots[k].y); if (k) { me.on = k; me.o = k === 'lamp' ? 0 : me.x - spots[k].x; break; }
+        const k = me.vy > 0 && ['books', 'lamp'].find(k => holds(k) && !(me.slip && k === 'lamp') && Math.abs(me.x - spots[k].x) < spots[k].w && y <= spots[k].y + 2 && me.y >= spots[k].y); if (k) { me.on = k; me.o = k === 'lamp' ? 0 : me.x - spots[k].x; break; }
         if (me.vy > 0 && me.y >= ground(me.x)) { me.on = 'floor'; break; } yield;
       }
-      const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books') yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에 놓으면 안경을 쓰고, 쓰고 있었으면 벗는다 if (me.on === 'lamp') yield* STATES.sway(1.4);
+      const slipped = me.slip; me.slip = false; const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books') yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에 놓으면 안경을 쓰고, 쓰고 있었으면 벗는다 if (me.on === 'lamp') yield* STATES.sway(1.4); if (slipped && me.on !== 'books') yield* act('shy');
     },
-    *drag() { me.on = 'air'; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
+    *drag() { me.on = 'air'; me.slip = false; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
     // 눌렀을 때: 인사, 만세, 부끄러움, 끄덕임. 숨어 있을 때 들키면 쏙 들어갔다 튀어나온다
     *react() {
       if (me.on === 'books') return yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에서 누르면 안경을 썼다 벗는다
@@ -243,6 +244,11 @@
   };
   const frame = t => {
     raf = 0; dt = Math.min(.05, (t - last) / 1000); last = t; now += dt; look();
+    // 스탠드 갓이 마우스를 따라 들리면 미끄러져 떨어진다
+    if (me.on === 'lamp' && spots.lamp) {
+      const [tx, ty] = spots.lamp.tilt; me.low = Math.min(me.low, ty);
+      if (ty > .1 || ty - me.low > .45) { go('fall'); me.on = 'air'; me.slip = true; me.vx = tx < 0 ? 230 : -230; me.vy = -260; }
+    } else me.low = 9;
     if (!holds(me.on)) { me.vx = me.vy = 0; me.x = clamp(me.x, half(), W - half()); me.y = clamp(me.y, tall(), H - 7); go('fall'); }
     else if (me.on === 'air' && me.goal && !holds(me.goal)) { me.vx = me.vy = 0; go('fall'); } // 뛰어가던 자리가 화면에서 사라졌다
     if (me.on === 'air' && !held && ['rest', 'mood', 'sit', 'patrol', 'tremble'].includes(state)) go('fall'); // 공중에서 쉬지 않는다
@@ -250,12 +256,12 @@
     if (run.next().done) next();
     settle(); me.x = clamp(me.x, me.on === 'back' ? -99 : half(), me.on === 'back' ? W + 99 : W - half()); if (me.on !== 'back') me.y = Math.min(me.y, H - 7); paint(); wake();
   };
-  const wake = () => { if (!document.hidden && !calm.matches) raf ||= requestAnimationFrame(frame); };
+  const wake = () => { if (run && !document.hidden && !calm.matches) raf ||= requestAnimationFrame(frame); };
   document.addEventListener('visibilitychange', () => { last = performance.now(); wake(); });
 
   // 움직임 줄이기: 돌아다니지 않고 한자리에 앉아 있는다. 누르면 손 흔드는 그림으로만 바뀐다
   let pose = 0;
-  const still = () => { if (!calm.matches) return; look(); me.rot = 0; me.sx = me.sy = 1; me.hidden = false; if (!held) { if (lap?.ok && me.on !== 'floor') { me.on = 'lid'; me.u = clamp(me.u, edge(), 1 - edge()); } else me.on = 'floor'; settle(); } if (pose) show(ROW.wave, 2); else if (isNight()) show(ROW.shy, 4); else if (me.on === 'lid') showSit(); else show(ROW.idle, 0); now += 1; paint(); };
+  const still = () => { if (!run || !calm.matches) return; look(); me.rot = 0; me.sx = me.sy = 1; me.hidden = false; if (!held) { if (lap?.ok && me.on !== 'floor') { me.on = 'lid'; me.u = clamp(me.u, edge(), 1 - edge()); } else me.on = 'floor'; settle(); } if (pose) show(ROW.wave, 2); else if (isNight()) show(ROW.shy, 4); else if (me.on === 'lid') showSit(); else show(ROW.idle, 0); now += 1; paint(); };
   addEventListener('scroll', still, { passive: true }); addEventListener('resize', still);
 
   // ── 누르기와 끌기 ──
@@ -282,7 +288,7 @@
     run = (function* () { if (me.on === 'back') { yield* wait(2.6); yield* STATES.peekTop(); yield* STATES.peekSide(); yield* STATES.pop(); yield* act('wave'); } else yield* act('wave'); })(); state = 'hello';
     settle(); calm.matches ? still() : wake();
   };
-  calm.addEventListener('change', () => { cancelAnimationFrame(raf); raf = 0; if (calm.matches) { if (me.on === 'air') me.on = 'floor'; still(); } else { last = performance.now(); go('rest', 1); wake(); } });
+  calm.addEventListener('change', () => { if (!run) return; cancelAnimationFrame(raf); raf = 0; if (calm.matches) { if (me.on === 'air') me.on = 'floor'; still(); } else { last = performance.now(); go('rest', 1); wake(); } });
   window.pet = { go, get now() { return { state, on: me.on, wear: me.wear, spots, hidden: me.hidden, x: me.x, y: me.y, S, W, H, dir16, tall: tall(), half: half(), top: lap?.Y(.5), ok: lap?.ok, lapH: lap?.h }; } };
   sheet.src = 'images/pet/sheet.webp'; sit.src = 'images/pet/sit.webp';
   Promise.all([sheet.decode(), sit.decode()]).then(begin, () => {});

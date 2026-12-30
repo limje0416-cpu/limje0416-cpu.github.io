@@ -185,7 +185,7 @@ const makeDesk = ({ canvas, tags, onPick, calm }) => {
   const spots = () => {
     if (!W || !H) return {};
     const r = canvas.getBoundingClientRect(), on = (k, x, y, z, w) => { const o = things[k].lift; o.updateWorldMatrix(true, true); const at = X => { const p = V(X, y, z).applyMatrix4(o.matrixWorld).project(cam); return [r.left + (p.x + 1) / 2 * W, r.top + (1 - p.y) / 2 * H]; }, a = at(x - w), b = at(x + w); return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, w: (b[0] - a[0]) / 2 }; };
-    return { books: on('about', 0, .96, .7, .95), lamp: on('lamp', -.3, 3.5, 0, .4), letter: on('contact', 0, .9, .2, .975) };
+    return { books: on('about', 0, .96, .7, .95), lamp: { ...on('lamp', -.3, 3.5, 0, .4), tilt: head.getWorldDirection(V(0, 0, 0)).toArray() }, letter: on('contact', 0, .9, .2, .975) };
   };
   const api = { arrive: false, laptop, spots, glasses(v) { things.about.lift.specs.visible = v; wake(); }, letter(v) { things.contact.lift.letter.visible = v; wake(); }, nod() { if (!calm.matches) dipV += 2.4; wake(); }, point, night(on, now) { night = on ? 1 : 0; if (now) dark01 = night; wake(); }, size };
   size(); return api;
