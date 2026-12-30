@@ -350,7 +350,8 @@
   // 링크나 버튼과 겹친 자리를 누르면 그쪽에 양보하고, 나머지 몸은 그대로 눌린다
   const under = e => links.find(a => { const q = a.getBoundingClientRect(); return q.width && e.clientX >= q.left && e.clientX <= q.right && e.clientY >= q.top && e.clientY <= q.bottom && !a.closest('[inert]') && getComputedStyle(a).visibility === 'visible'; });
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !held) el.classList.toggle('busy', !!under(e)); }, { passive: true });
-  hit.addEventListener('click', e => { if (e.detail === 0) poke(); }); // 키보드
+  let yields = null; // 손을 뗄 때 바로 누르면 뒤따라오는 클릭이 방금 열린 편지를 닫으므로, 클릭이 온 뒤에 넘긴다
+  hit.addEventListener('click', e => { const a = yields; yields = null; if (a) a.click(); else if (e.detail === 0) poke(); }); // detail 0은 키보드
   hit.addEventListener('pointerdown', e => { if (e.button) return; hit.setPointerCapture(e.pointerId); held = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: me.x - e.clientX, dy: me.y - e.clientY, moved: false, trail: [] }; });
   hit.addEventListener('pointermove', e => {
     if (held?.id !== e.pointerId) return; if (!held.moved && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 7) return;
@@ -359,7 +360,7 @@
     me.x = clamp(e.clientX + held.dx, half(), W - half()); me.y = clamp(e.clientY + held.dy, tall() + 4, H - 7); if (calm.matches) still();
   });
   const drop = e => {
-    if (held?.id !== e.pointerId) return; const h = held; held = null; if (!h.moved) { if (e.type === 'pointerup') { const a = under(e); a ? a.click() : poke(); } return; }
+    if (held?.id !== e.pointerId) return; const h = held; held = null; if (!h.moved) { if (e.type === 'pointerup') { yields = under(e); if (!yields) poke(); } return; }
     const a = h.trail[0], b = h.trail.at(-1), s = (b[0] - a[0]) / 1000, fresh = performance.now() - b[0] < 90 && s > .01; toss = fresh ? [(b[1] - a[1]) / s * .6, (b[2] - a[2]) / s * .6] : [0, 0]; tired = true;
     if (calm.matches) { me.on = lap?.ok && lap.U(me.x) > 0 && lap.U(me.x) < 1 && me.y < lap.hinge ? 'lid' : 'floor'; if (me.on === 'lid') me.u = lap.U(me.x); still(); }
   };
