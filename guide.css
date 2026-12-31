@@ -6,7 +6,11 @@
 .say u,.tour u{text-decoration:none;opacity:0}
 .say div{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .say button,.tour button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--chip);border-radius:5px;background:var(--chip);color:var(--chipink);font:600 16px/1.2 Archivo,"Malgun Gothic",sans-serif;pointer-events:auto;transition:background .2s,border-color .2s,opacity .2s}
-.say button:hover,.tour button.next:hover{opacity:.84}
+.say button:hover{opacity:.84}
+/* 눌러야 넘어가는 버튼은 분홍. 말이 끝나면 깜박인다 */
+:is(.say,.tour) button.next{border-color:var(--pink);background:var(--pink);color:#1b1b1d}:is(.say,.tour) button.next:hover{opacity:1;background:#ffb9cf;border-color:#ffb9cf}
+@media(prefers-reduced-motion:no-preference){:is(.say,.tour) button.press{animation:press 1.3s ease-in-out infinite}}
+@keyframes press{0%,100%{background:var(--pink);box-shadow:0 0 0 0 #ff7fa800}50%{background:#ffdce7;box-shadow:0 0 0 5px #ff7fa866}}
 .say button.line,.tour button:not(.next){border-color:var(--edge);background:none;color:inherit;font-weight:500}:is(.say button.line,.tour button:not(.next)):hover:enabled{opacity:1;border-color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .spot{position:fixed;z-index:14;left:0;top:0;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .35s}
 .spot.on{opacity:1}.spot{box-shadow:0 0 0 200vmax #0f0e0ea6}html[data-night] .spot{box-shadow:0 0 0 2px var(--rose),0 0 0 200vmax #000000b3}

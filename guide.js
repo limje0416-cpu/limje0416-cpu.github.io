@@ -8,7 +8,7 @@ const TOUR = [
   ['', '안녕하세요, 저는 Product Engineer 임재은이에요. 하나씩 보여 드릴게요.'],
   ['#about h2', '제가 제일 먼저 하는 일이에요. 화면을 그리기 전에, 상태를 누가 관리할지부터 정해요.'],
   ['#about dl', 'AI에게는 초안을 맡겨요. 직접 눌러 보고, 줄이고, 고치고, 마지막에 결정하는 건 저예요.'],
-  ['.job>a', '다섯 명이 만든 YERI예요. 저는 상품 목록과 보호 버튼, 복원 팝업을 맡았어요.'],
+  ['.job', '다섯 명이 만든 YERI예요. 저는 상품 목록과 보호 버튼, 복원 팝업을 맡았어요. 자세한 건 이 버튼을 눌러 보세요!'],
   ['#mail', '여기까지예요. 더 궁금한 게 있으면 편하게 메일 주세요!'],
 ];
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -46,32 +46,32 @@ const start = () => {
   const middle = () => { if (!target) return null; const r = target.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
   // 펫을 앞으로 불러내고, 도착하면 말하게 한다
-  const call = (x, speak, stay, soon) => { let spoken = false, X = null; pet.say({ x: () => X ??= x(), talking: () => !!typing, look: middle, stay, ready() { if (!spoken) { spoken = true; speak(); } } }, soon); };
+  const call = (x, speak, stay, soon, point) => { let spoken = false, X = null; pet.say({ x: () => X ??= x(), talking: () => !!typing, look: middle, stay, point, ready() { if (!spoken) { spoken = true; speak(); } } }, soon); };
   const free = () => { quiet(); pet.say(null); };
-  const go = sel => { const t = sel && $(sel); if (!t) return scrollTo({ top: 0 }); const r = t.getBoundingClientRect(), room = innerHeight - tour.offsetHeight - 24 - pet.now.tall; scrollTo({ top: r.top + scrollY - Math.max(28, (room - r.height) / 2) }); };
+  const go = sel => { const t = sel && $(sel); if (!t) return scrollTo({ top: 0 }); const work = sel === '.job', r = (work ? t.firstElementChild : t).getBoundingClientRect(), room = innerHeight - tour.offsetHeight - 24 - pet.now.tall, mid = (room - r.height) / 2; scrollTo({ top: r.top + scrollY - (work ? Math.min(mid, room - r.height) : Math.max(28, mid)) }); }; // 작업물은 버튼 밑에 펫이 설 자리를 남긴다
   // ── 함께 둘러보기 ──
   const tour = make('section', 'tour', '<header><b>임재은</b><i class="steps">' + '<i></i>'.repeat(TOUR.length) + '</i></header><p></p><div><span></span><button type="button">그만 보기</button><button type="button">이전</button><button type="button" class="next">다음</button></div><i class="beam"></i>');
   tour.setAttribute('aria-label', '함께 둘러보기'); tour.inert = true; const text = tour.querySelector('p'), count = tour.querySelector('span'), [stop, prev, next] = tour.querySelectorAll('button'), nav = $('nav'); let at = 0;
   const open = on => { tour.classList.toggle('on', on); tour.inert = !on; nav.inert = on; nav.classList.remove('away'); document.body.classList.toggle('touring', on); window.petFloor = on ? tour : null; };
-  const show = i => { at = i; const [sel, t] = TOUR[i]; count.textContent = `${i + 1} / ${TOUR.length}`; [...tour.querySelector('.steps').children].forEach((s, k) => s.classList.toggle('on', k <= i)); prev.disabled = !i; next.textContent = i === TOUR.length - 1 ? '끝내기' : '다음'; light(sel); go(sel); type(text, t); };
+  const show = i => { at = i; const [sel, t] = TOUR[i]; count.textContent = `${i + 1} / ${TOUR.length}`; [...tour.querySelector('.steps').children].forEach((s, k) => s.classList.toggle('on', k <= i)); prev.disabled = !i; next.textContent = i === TOUR.length - 1 ? '끝내기' : '다음'; next.classList.remove('press'); type(text, t, () => next.classList.add('press')); light(sel); go(sel); }; // 글이 자리를 잡아야 안내판 높이가 정해진다
   const end = () => { hush(); light(''); open(false); pet.say(null); };
-  const begin = () => { asking = false; clearTimeout(timer); quiet(); open(true); call(() => tour.getBoundingClientRect().left + pet.now.half + 14, () => {}); show(0); next.focus({ preventScroll: true }); };
+  const begin = () => { asking = false; clearTimeout(timer); quiet(); open(true); call(() => tour.getBoundingClientRect().left + pet.now.half + 14, () => {}, false, false, () => TOUR[at][0] === '.job'); show(0); next.focus({ preventScroll: true }); };
   next.onclick = () => full ? full() : at < TOUR.length - 1 ? show(at + 1) : end(); prev.onclick = () => at && show(at - 1); stop.onclick = end;
   addEventListener('keydown', e => { if (e.key === 'Escape' && tour.classList.contains('on')) end(); });
   let timer = 0, asking = false, askedAt = 0;
   const leave = () => { asking = false; clearTimeout(timer); free(); };
   // 걸어가지 않고 있는 자리에서 바로 묻는다
-  const invite = soon => { asking = true; askedAt = Infinity; call(() => pet.now.x, () => { if (!asking) return free(); bubble(INVITE[0], [[INVITE[1], begin], [INVITE[2], leave, 'line']]); setTimeout(() => { askedAt = scrollY; }, 1200); clearTimeout(timer); timer = setTimeout(leave, 15000); }, true, soon); };
+  const invite = soon => { asking = true; askedAt = Infinity; call(() => pet.now.x, () => { if (!asking) return free(); bubble(INVITE[0], [[INVITE[1], begin, 'next press'], [INVITE[2], leave, 'line']]); setTimeout(() => { askedAt = scrollY; }, 1200); clearTimeout(timer); timer = setTimeout(leave, 15000); }, true, soon); };
   const shown = () => asking && say.classList.contains('on');
   // 대답하지 않고 한참 내려가면 따라다니며 조르지 않는다
-  addEventListener('scroll', () => { if (shown() && Math.abs(scrollY - askedAt) > innerHeight * .8 && askedAt < Infinity) leave(); }, { passive: true });
+  addEventListener('scroll', () => { if (shown() && (pet.now.on === 'go' || Math.abs(scrollY - askedAt) > innerHeight * .8 && askedAt < Infinity)) leave(); }, { passive: true });
   invite(true); // 노트북 뒤에서 나오거나, 스크롤에 밀려 바닥에 떨어지자마자
   // 말풍선이 떠 있을 때 펫을 끌면 놀고 싶은 것이니 권유를 거둔다
   $('.pet button').addEventListener('pointermove', () => { if (shown() && pet.now.state === 'drag') leave(); });
   // 펫을 누르면 먼저 반응하고, 다시 안내를 권한다. 책 위에서는 안경만 쓰고 벗는다
   pet.poked(() => {
     if (tour.classList.contains('on')) { full?.(); return true; } if (asking) { if (pet.now.on === 'books') leave(); return false; }
-    if (pet.now.on !== 'books') { const t = setInterval(() => { if (pet.now.state === 'react' && !calm.matches) return; clearInterval(t); if (pet.now.state !== 'drag' && !tour.classList.contains('on')) invite(); }, 60); }
+    if (pet.now.on !== 'books' && pet.now.on !== 'go') { const t = setInterval(() => { if (pet.now.state === 'react' && !calm.matches) return; clearInterval(t); if (pet.now.state !== 'drag' && !tour.classList.contains('on')) invite(); }, 60); }
     return false;
   });
 };

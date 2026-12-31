@@ -1,5 +1,5 @@
 /* 낮: 종이빛 흰색 · 밤: 스탠드만 켠 방 */
-:root{--bg:#f3f3f1;--ink:#1b1b1d;--dim:#66666a;--line:#1b1b1d26;--chip:#1b1b1d;--chipink:#f7f7f5;--glass:#fbfbfacc;--pad:clamp(20px,5vw,72px);--ease:cubic-bezier(.16,1,.3,1);--rose:#9d5f6b;--box:#fff;--edge:#1b1b1d5c;--beam:#1b1b1d;--lift:0 8px 24px #0000001a,0 24px 48px -20px #00000026}
+:root{--bg:#f3f3f1;--ink:#1b1b1d;--dim:#66666a;--line:#1b1b1d26;--chip:#1b1b1d;--chipink:#f7f7f5;--glass:#fbfbfacc;--pad:clamp(20px,5vw,72px);--ease:cubic-bezier(.16,1,.3,1);--rose:#9d5f6b;--pink:#ff94b5;--box:#fff;--edge:#1b1b1d5c;--beam:#1b1b1d;--lift:0 8px 24px #0000001a,0 24px 48px -20px #00000026}
 html[data-night]{--bg:#0e0d0d;--ink:#efe9df;--dim:#a39c91;--line:#efe9df2b;--chip:#efe9df;--chipink:#151312;--glass:#1b1918d9;--rose:#dba3ad;--box:#1c1a19;--edge:#efe9df57;--beam:#ffc98a;--lift:0 1px 2px #0006,0 28px 60px -16px #000c}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;background:var(--bg)}
@@ -46,6 +46,11 @@ nav svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoi
 .job p{max-width:34em;margin-top:10px;color:var(--dim)}.job .tagline{margin-top:36px;color:var(--ink);font-size:clamp(22px,2vw,30px);font-weight:650;line-height:1.25;letter-spacing:-.02em}
 .job>a{display:block;perspective:1100px}.job img{width:100%;height:auto;aspect-ratio:16/10;border-radius:10px;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s var(--ease)}
 .go{display:inline-flex;margin-right:8px;align-items:center;min-height:48px;margin-top:22px;padding:0 22px;border-radius:5px;background:var(--chip);color:var(--chipink);font-weight:600;text-decoration:none}.go:hover{opacity:.84}.go.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}.go.line:hover{opacity:1;box-shadow:inset 0 0 0 1px var(--ink)}
+/* 눌러 볼 곳 뒤에서 분홍빛이 천천히 숨 쉰다 */
+.job :is(.go:not(.line)),.job>a{position:relative}.job :is(.go:not(.line))::before,.job>a::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 10px 2px #ff7fa8b3,0 0 30px 8px #ff7fa880}
+.job>a::before{inset:6px;border-radius:14px;box-shadow:0 0 60px 6px #ff7fa85c}#work{position:relative;z-index:0}
+@media(prefers-reduced-motion:no-preference){.job :is(.go:not(.line))::before,.job>a::before{animation:breathe 2.6s ease-in-out infinite}}
+@keyframes breathe{50%{opacity:.3}}
 .cmp{--x:50%;position:relative;width:100%;height:100%}.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cmp img+img{clip-path:inset(0 0 0 var(--x))}.cmp::after{content:"";position:absolute;inset:0 auto 0 var(--x);width:2px;margin-left:-1px;background:#fff}
 .cmp i{position:absolute;z-index:1;top:50%;left:var(--x);width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1b1d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center/24px no-repeat;box-shadow:0 4px 16px #0006}
@@ -61,12 +66,12 @@ nav svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoi
 #mail{margin-top:36px;display:flex;flex-wrap:wrap;gap:24px 72px;font-size:clamp(18px,1.8vw,26px)}#mail a{color:var(--ink);text-decoration:none}#mail a:hover{text-decoration:underline;text-underline-offset:6px}#mail small{display:block;margin-bottom:6px;font-size:15px;color:var(--dim)}
 footer{margin-top:auto;padding-top:60px;display:flex;justify-content:space-between;gap:20px}footer a{font-weight:600;text-underline-offset:5px}
 
-@media(max-width:900px){#about,.job{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){#about,.job{grid-template-columns:minmax(0,1fr)}.job{gap:150px}} /* 버튼과 사진 사이는 펫이 서는 자리 */
 @media(max-width:759px){
-  h1{top:88px}.hello{font-size:16px;line-height:1.55;top:18px}
+  .job{gap:120px}h1{top:88px}.hello{font-size:16px;line-height:1.55;top:18px}
   .tags>*{font-size:16px}nav{gap:8px;padding:10px}nav>:is(a,button){padding:0 14px}nav>#light{margin-left:9px}#light::before{left:-9px}
 }
-@media(max-width:380px){nav>:is(a,button){padding:0 10px}}
+@media(max-width:380px){.job .go{padding:0 13px;font-size:16px;margin-right:4px}nav>:is(a,button){padding:0 10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* 책상용 마우스 모양 커서 (cursor.js) */

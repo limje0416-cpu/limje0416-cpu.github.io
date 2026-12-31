@@ -13,7 +13,7 @@
   const room = document.createElement('div'); room.className = 'pet-room';
   room.innerHTML = '<i class="pet-shade"></i><div class="pet"><canvas width="192" height="208" aria-hidden="true"></canvas><canvas width="864" height="624" aria-hidden="true"></canvas><button type="button" data-say="Say hi" aria-label="Say hi to the little Jaeeun walking around this page"></button></div>';
   const [shade, el] = room.children, cv = el.firstChild, glass = el.children[1], hit = el.lastChild, ctx = cv.getContext('2d', { willReadFrequently: true });
-  const sheet = new Image(), sit = new Image(), nav = document.querySelector('nav');
+  const sheet = new Image(), sit = new Image(), point = new Image(), nav = document.querySelector('nav');
 
   // ── 그리기 ──
   let shown = '', cells = new Map(), hasLook = false;
@@ -61,6 +61,8 @@
   };
   const show = (row, col) => { const k = row + ':' + col + me.wear; if (k === shown) return; shown = k; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sheet, col * CW, row * CH, CW, CH, 0, 0, CW, CH); me.wear && EYES[row] ? specs(EYES[row][col]) : noSpecs(); };
   const showSit = () => { if (shown === 'sit' + me.wear) return; shown = 'sit' + me.wear; const h = 178, w = h * sit.width / sit.height; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(sit, 96 - w / 2, FOOT - h, w, h); me.wear ? specs([88, 89.7, 113.6, 95.2]) : noSpecs(); };
+  // 집게손가락으로 위를 가리킨다. k가 0이면 팔을 쭉, 1이면 살짝 내린 칸
+  const showPoint = k => { const id = 'point' + k + me.wear; if (id === shown) return; shown = id; ctx.clearRect(0, 0, CW, CH); ctx.drawImage(point, k * CW, 0, CW, CH, 0, 0, CW, CH); me.wear ? specs(EYES[ROW.wave][2]) : noSpecs(); };
   // 안경을 든 손: 그림 칸, 두 손의 자리와 크기, 그때 안경의 두 알 자리. 안경을 먼저 그리고 손가락을 그 위에 덮는다
   const GRIP = {
     low: { cell: [5, 3], hands: [[84.5, 157.5], [115, 157]], r: [8.5, 7.5], at: [87.5, 149.5, 112.5, 149.5] },
@@ -101,19 +103,22 @@
   };
 
   // ── 몸과 주변 ──
-  // on: floor(화면 바닥) · lid(노트북 위) · back(노트북 뒤) · books(책 위) · lamp(스탠드 위) · air(공중)
-  const me = { x: 0, y: 0, u: .5, off: 0, on: 'floor', hidden: false, rot: 0, sx: 1, sy: 1, vx: 0, vy: 0, jig: 0, hurry: 1, o: 0, goal: null, wear: false, low: 9, slip: false };
+  // on: floor(화면 바닥) · lid(노트북 위) · back(노트북 뒤) · books(책 위) · lamp(스탠드 위) · go(Open the work 버튼 밑) · air(공중)
+  const me = { x: 0, y: 0, u: .5, off: 0, on: 'floor', hidden: false, rot: 0, sx: 1, sy: 1, vx: 0, vy: 0, jig: 0, hurry: 1, o: 0, goal: null, wear: false, low: 9, slip: false, later: 0 };
   let W = 1, H = 1, S = .62, lap = null, spots = {}, bar = null, dt = 0, now = 0, state = '', run = null, held = null;
   const half = () => 54 * S, tall = () => 196 * S;
+  const door = document.querySelector('.job .go'); let doorY = 0, doorAt = 0;
   const look = () => {
     W = room.clientWidth; H = room.clientHeight; bar = (window.petFloor || nav)?.getBoundingClientRect(); // 안내판이 열리면 그 위를 걷는다
    
     const l = window.desk3d?.laptop?.(); lap = null; S = W < 760 ? .5 : .64;
     if (l) { const a = l.left[4], b = l.right[0], w = b[0] - a[0]; lap = { x0: l.outline[0][0], x1: l.right[4][0], w, h: l.hinge - a[1], hinge: l.hinge, outline: l.outline, X: u => a[0] + w * u, U: x => (x - a[0]) / w, Y: u => a[1] + (b[1] - a[1]) * clamp(u, 0, 1) + 3 }; S = clamp(lap.h * .92 / 196, .4, S); lap.ok = lap.Y(.5) > tall() * .8 + 8 && lap.hinge < H + 20; }
     spots = window.desk3d?.spots?.() || {}; for (const k of ['books', 'lamp']) if (spots[k]) spots[k].ok = spots[k].y > tall() + 6 && spots[k].y < H - 20 && spots[k].x > half() && spots[k].x < W - half();
+    // Open the work 버튼 밑: 손가락 끝이 버튼 한가운데로 오는 자리. 스크롤이 멈춘 뒤에만 뛰어간다
+    const q = door?.getBoundingClientRect(); if (q?.width) { const y = q.bottom + 8 + tall(); if (Math.abs(y - doorY) > 1) doorAt = now; doorY = y; spots.go = { x: q.left + q.width / 2 + 32 * S, y, w: 0, ok: q.top > 4 && y < (window.petFloor ? bar.top + 6 : H - 4), calm: now - doorAt > .25 }; }
     if (spots.lamp?.tilt[1] > .1) spots.lamp.ok = false; // 갓이 위를 보면 디딜 수 없다
   };
-  const holds = on => on === 'lid' || on === 'back' ? !!lap?.ok : on === 'books' || on === 'lamp' ? !!spots[on]?.ok : true; // 아직 디딜 수 있는 자리인지
+  const holds = on => on === 'lid' || on === 'back' ? !!lap?.ok : on === 'books' || on === 'lamp' || on === 'go' ? !!spots[on]?.ok : true; // 아직 디딜 수 있는 자리인지
   const ground = x => bar && x > bar.left - 14 && x < bar.right + 14 ? Math.min(bar.top + 3, H - 7) : H - 7;
   // 링크나 버튼을 가리는 자리인지. 몸통 크기의 네모로 견준다
   const links = [...document.querySelectorAll('a[href],main button,nav button,input')];
@@ -121,7 +126,7 @@
   const free = x => { const y = ground(x); return !covers(x - 42 * S, y - 195 * S, x + 42 * S, y - 7 * S); };
   const settle = () => {
     if (me.on === 'floor') { me.x = clamp(me.x, half(), W - half()); me.y = ground(me.x); }
-    if (me.on === 'books' || me.on === 'lamp') { me.x = spots[me.on].x + me.o; me.y = spots[me.on].y; }
+    if (me.on === 'books' || me.on === 'lamp' || me.on === 'go') { me.x = spots[me.on].x + me.o; me.y = spots[me.on].y; }
     if (me.on === 'lid') { me.x = lap.X(me.u); me.y = lap.Y(me.u); }
     if (me.on === 'back') { me.x = lap.X(me.u); me.y = lap.Y(.5) + me.off; }
   };
@@ -172,10 +177,12 @@
   }
   const onLid = u => () => ({ x: lap.X(u), y: lap.Y(u) });
   const spot = k => () => ({ x: spots[k].x, y: spots[k].y });
-  const here = () => { const { on, x, u, o } = me; return () => on === 'lid' ? onLid(u)() : on === 'books' || on === 'lamp' ? { x: spots[on].x + o, y: spots[on].y } : { x, y: ground(x) }; };
+  const here = () => { const { on, x, u, o } = me; return () => on === 'lid' ? onLid(u)() : on === 'books' || on === 'lamp' || on === 'go' ? { x: spots[on].x + o, y: spots[on].y } : { x, y: ground(x) }; };
   function* near(x) { if (me.on === 'floor' && Math.abs(x - me.x) > 420) yield* walkTo(x + Math.sign(me.x - x) * rnd(120, 260)); }
   const edge = () => clamp(38 * S / lap.w, .06, .3);
   const rise = function* (from, to, s, set) { for (let t = 0; t < 1; t += dt / s) { set(from + (to - from) * ease(t)); stand(); yield; } set(to); };
+
+  const poking = t => { const k = t % 1.7, up = k < .9 ? Math.abs(Math.sin(k / .45 * Math.PI)) : 0; showPoint(up > .35 || k > .9 ? 0 : 1); me.sy = 1 + up * .035; me.sx = 1 - up * .015; };
 
   // ── 상태 ──
   const STATES = {
@@ -210,6 +217,11 @@
       const to = onDesk(); yield* over(.2, t => grip('low', 'low', 0, mix(GRIP.low.at, to, t)));
       me.wear = false; window.desk3d?.glasses(true); yield* wait(.1, () => show(ROW.shy, 3)); yield* over(.24, t => { me.sy = .84 + .16 * t; show(ROW.shy, t < .5 ? 3 : 2); });
       yield* wait(.5); yield* act('wave');
+    },
+    // Open the work 버튼 밑에 서서 손가락으로 콕콕 가리킨다
+    *point() {
+      if (me.on !== 'go') { yield* near(spots.go.x); if (!spots.go.ok) return; yield* hop(spot('go'), 'go', { high: 20 }); }
+      for (let t = 0; t < 3.4; t += dt) { poking(t); yield; } me.sx = me.sy = 1; yield* wait(1.1);
     },
     // 스탠드 위에서는 두 팔을 벌리고 균형을 잡는다. 올라설 때 갓이 끄덕인다
     *lamp() { yield* near(spots.lamp.x); yield* hop(spot('lamp'), 'lamp', { high: 46 }); window.desk3d?.nod(); yield* STATES.sway(1.6); },
@@ -252,7 +264,7 @@
       }
       const slipped = me.slip; me.slip = false; const hard = clamp(me.vy / 1100, .5, 1.7); me.rot = me.vx = me.vy = 0; if (me.on === 'lamp') window.desk3d.nod(); yield* land(hard); if (me.on === 'books') yield* me.wear ? STATES.putBack() : STATES.putOn(); if (me.on === 'lamp') yield* STATES.sway(1.4); if (slipped && me.on !== 'books') yield* act('shy');
     },
-    *drag() { me.on = 'air'; me.slip = false; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
+    *drag() { me.later = now + 8; me.on = 'air'; me.slip = false; me.goal = null; me.hidden = false; me.sx = me.sy = 1; let lx = me.x; while (held) { show(ROW.jump, 2); const v = (me.x - lx) / Math.max(dt, .008); lx = me.x; me.rot += (clamp(v * .035, -24, 24) - me.rot) * (1 - Math.exp(-dt * 10)); yield; } me.vx = clamp(held === null ? toss[0] : 0, -900, 900); me.vy = clamp(toss[1], -900, 500); yield* STATES.fall(); },
     // 눌렀을 때: 인사, 만세, 부끄러움, 끄덕임. 숨어 있을 때 들키면 쏙 들어갔다 튀어나온다
     *react() {
       if (me.on === 'books') return yield* me.wear ? STATES.putBack() : STATES.putOn(); // 책 위에서 누르면 안경을 썼다 벗는다
@@ -275,6 +287,10 @@
   STATES.speak = function* (c) {
     if (cue !== c) return; c.ready();
     for (let t = 0; cue === c; t += dt) {
+      if (c.point) { // 안내 중 작업물 차례에는 버튼 밑으로 가서 가리킨다
+        if (c.point() && me.on !== 'go' && spots.go?.ok && spots.go.calm) { yield* hop(spot('go'), 'go', { high: 20 }); t = 0; }
+        if (me.on === 'go') { if (c.point()) { poking(t); yield; continue; } me.sx = me.sy = 1; const x = () => clamp(c.x(), half(), W - half()); yield* hop(() => ({ x: x(), y: ground(x()) }), 'floor', { high: 14 }); }
+      }
       if (c.talking()) { me.sy = 1 + Math.sin(now * 9) * .006; me.sx = 1; show(...(([r, k]) => [ROW[r], k])(TALK[Math.floor(t / .55) % TALK.length])); }
       else { const p = c.look?.(); if (p) { [px, py] = p; seenAt = now; } stand(); }
       yield;
@@ -301,6 +317,7 @@
   const next = () => {
     me.rot = 0; me.sx = me.sy = 1;
     if (cue) return go('tell');
+    if (me.on === 'go') return go('point');
     if (isNight()) { // 밤에는 덜 돌아다니고 자주 떤다. 불빛 가까이 있고 싶어 한다
       if (tired) { tired = false; return go('rest', rnd(1.2, 2.6)); } tired = true; const x = lampX(), far = x !== null && Math.abs(x - me.x) > 150;
       return go(pickOne([['tremble', 4], ...(far && me.on !== 'back' ? [['toLight', 5]] : []), ...(holds('lamp') && spots.lamp && me.on !== 'lamp' && me.on !== 'back' ? [['lamp', 2.5]] : []), ...(me.on === 'lid' ? [['hide', 1.2]] : me.on === 'back' ? [['lurk', 3]] : me.on === 'floor' ? [['walk', 1]] : [['leave', .6]])]));
@@ -334,6 +351,8 @@
     if (me.on === 'air' && !held && ['rest', 'mood', 'sit', 'patrol', 'tremble'].includes(state)) go('fall'); // 공중에서 쉬지 않는다
     if (feel && me.on !== 'air' && !held) { const f = feel; feel = ''; me.rot = 0; me.sx = me.sy = 1; go(f); }
     if (cued && me.on !== 'air' && !held) { cued = false; if (cue) { me.rot = 0; me.sx = me.sy = 1; go('tell'); } }
+    // Open the work 버튼이 보이면 하던 일을 멈추고 그 밑으로 간다
+    if (!cue && !held && spots.go?.ok && spots.go.calm && now > me.later && !['go', 'air', 'back'].includes(me.on) && ['rest', 'walk', 'mood', 'hello', 'tremble', 'toLight'].includes(state)) { me.rot = 0; me.sx = me.sy = 1; go('point'); }
     if (run.next().done) next();
     settle(); me.x = clamp(me.x, me.on === 'back' ? -99 : half(), me.on === 'back' ? W + 99 : W - half()); if (me.on !== 'back') me.y = Math.min(me.y, H - 7); paint(); wake();
   };
@@ -342,7 +361,7 @@
 
   // 움직임 줄이기: 돌아다니지 않고 한자리에 앉아 있는다. 누르면 손 흔드는 그림으로만 바뀐다
   let pose = 0;
-  const still = () => { if (!run || !calm.matches) return; look(); me.rot = 0; me.sx = me.sy = 1; me.hidden = false; if (!held) { if (lap?.ok && me.on !== 'floor') { me.on = 'lid'; me.u = clamp(me.u, edge(), 1 - edge()); } else me.on = 'floor'; settle(); } if (pose) show(ROW.wave, 2); else if (isNight()) show(ROW.shy, 4); else if (me.on === 'lid') showSit(); else show(ROW.idle, 0); now += 1; paint(); };
+  const still = () => { if (!run || !calm.matches) return; look(); me.rot = 0; me.sx = me.sy = 1; me.hidden = false; if (!held) { if (spots.go?.ok && (!cue?.point || cue.point())) { me.on = 'go'; me.o = 0; } else if (cue?.point) { me.on = 'floor'; me.x = cue.x(); } else if (lap?.ok && me.on !== 'floor') { me.on = 'lid'; me.u = clamp(me.u, edge(), 1 - edge()); } else me.on = 'floor'; settle(); } if (pose) show(ROW.wave, 2); else if (me.on === 'go') showPoint(0); else if (isNight()) show(ROW.shy, 4); else if (me.on === 'lid') showSit(); else show(ROW.idle, 0); now += 1; paint(); };
   addEventListener('scroll', still, { passive: true }); addEventListener('resize', still);
 
   // ── 누르기와 끌기 ──
@@ -376,6 +395,6 @@
   calm.addEventListener('change', () => { if (!run) return; cancelAnimationFrame(raf); raf = 0; if (calm.matches) { if (me.on === 'air') me.on = 'floor'; still(); } else { last = performance.now(); go('rest', 1); wake(); } });
   window.pet = { go, say(c, soon) { cue = c; cued = !!c && !soon; // soon이면 하던 동작을 마치고 말한다
     if (calm.matches && run) { if (c) { look(); me.on = 'floor'; me.x = clamp(c.x(), half(), W - half()); } still(); c?.ready(); } }, poked(f) { onPoke = f; }, get now() { return { state, on: me.on, wear: me.wear, spots, hidden: me.hidden, x: me.x, y: me.y, S, W, H, dir16, tall: tall(), half: half(), top: lap?.Y(.5), ok: lap?.ok, lapH: lap?.h }; } };
-  sheet.src = 'images/pet/sheet.webp'; sit.src = 'images/pet/sit.webp';
-  Promise.all([sheet.decode(), sit.decode()]).then(begin, () => {});
+  sheet.src = 'images/pet/sheet.webp'; sit.src = 'images/pet/sit.webp'; point.src = 'images/pet/point.webp';
+  Promise.all([sheet.decode(), sit.decode(), point.decode()]).then(begin, () => {});
 }
